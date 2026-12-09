@@ -129,16 +129,18 @@ export async function probeStdioServer(
     }
 
     const msg = parsed as unknown as JsonRpcResponse;
-    if (typeof msg.id === 'number' && pending.has(msg.id)) {
-      const entry = pending.get(msg.id)!;
-      pending.delete(msg.id);
-      clearTimeout(entry.timer);
-      if (msg.error) {
-        entry.reject(
-          new Error(`JSON-RPC error ${msg.error.code ?? ''}: ${msg.error.message ?? 'Unknown'}`),
-        );
-      } else {
-        entry.resolve(isRecord(msg.result) ? msg.result : {});
+    if (typeof msg.id === 'number') {
+      const entry = pending.get(msg.id);
+      if (entry) {
+        pending.delete(msg.id);
+        clearTimeout(entry.timer);
+        if (msg.error) {
+          entry.reject(
+            new Error(`JSON-RPC error ${msg.error.code ?? ''}: ${msg.error.message ?? 'Unknown'}`),
+          );
+        } else {
+          entry.resolve(isRecord(msg.result) ? msg.result : {});
+        }
       }
     }
   };

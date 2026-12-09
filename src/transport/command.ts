@@ -11,7 +11,8 @@ export function splitCommand(commandLine: string): { command: string; args: stri
 
   const trimmed = commandLine.trim();
   for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed[i]!;
+    const ch = trimmed[i];
+    if (ch === undefined) continue;
     const next = trimmed[i + 1];
 
     if (inSingle) {
