@@ -1,6 +1,6 @@
 {
   "name": "mcp-gate",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "description": "CI quality gate for MCP servers: stdio hygiene, cross-LLM tool schema lint, context-window token budgets, and live smoke tests.",
   "license": "MIT",
   "author": "onlineopti",
@@ -31,7 +31,7 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "mcp-gate": "./dist/cli.js"
+    "mcp-gate": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
