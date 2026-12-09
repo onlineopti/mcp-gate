@@ -1,0 +1,132 @@
+name: 'mcp-gate'
+description: 'CI quality gate for MCP servers: stdio hygiene, cross-LLM schema lint, token budgets, and live smoke tests'
+author: 'onlineopti'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  stdio:
+    description: 'Command string to spawn a stdio MCP server'
+    required: false
+  http:
+    description: 'Streamable HTTP MCP endpoint URL'
+    required: false
+  schema:
+    description: 'Path to an offline tools schema JSON file'
+    required: false
+  config:
+    description: 'Path to a standard .mcp.json / claude_desktop_config.json file'
+    required: false
+  gate:
+    description: 'Path to an mcp-gate.json configuration file'
+    required: false
+  max-tokens:
+    description: 'Fail if total tool definition tokens exceed this number'
+    required: false
+  max-tool-tokens:
+    description: 'Fail if any single tool exceeds this token count'
+    required: false
+  max-tools:
+    description: 'Fail if exposed tool count exceeds this limit'
+    required: false
+  context-window:
+    description: 'Context window size used for percentage reporting'
+    required: false
+  timeout:
+    description: 'Startup and request timeout in milliseconds'
+    required: false
+  fail-on:
+    description: 'Failure severity threshold (error or warn)'
+    required: false
+    default: 'error'
+  check-determinism:
+    description: 'Run tools/list twice and warn if results differ'
+    required: false
+    default: 'false'
+  sarif-file:
+    description: 'Optional output path for a SARIF v2.1.0 report'
+    required: false
+  node-version:
+    description: 'Node.js version to install for running mcp-gate'
+    required: false
+    default: '22'
+  mcp-gate-version:
+    description: 'npm version or tag of mcp-gate to execute'
+    required: false
+    default: 'latest'
+
+outputs:
+  passed:
+    description: 'true if the gate passed, false otherwise'
+    value: ${{ steps.run-gate.outputs.passed }}
+  sarif-file:
+    description: 'Path to generated SARIF file if sarif-file input was provided'
+    value: ${{ steps.run-gate.outputs.sarif-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run mcp-gate
+      id: run-gate
+      shell: bash
+      env:
+        INPUT_STDIO: ${{ inputs.stdio }}
+        INPUT_HTTP: ${{ inputs.http }}
+        INPUT_SCHEMA: ${{ inputs.schema }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_GATE: ${{ inputs.gate }}
+        INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_MAX_TOOL_TOKENS: ${{ inputs.max-tool-tokens }}
+        INPUT_MAX_TOOLS: ${{ inputs.max-tools }}
+        INPUT_CONTEXT_WINDOW: ${{ inputs.context-window }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_CHECK_DETERMINISM: ${{ inputs.check-determinism }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_PKG_VERSION: ${{ inputs.mcp-gate-version }}
+      run: |
+        ARGS=()
+        [[ -n "$INPUT_STDIO" ]] && ARGS+=(--stdio "$INPUT_STDIO")
+        [[ -n "$INPUT_HTTP" ]] && ARGS+=(--http "$INPUT_HTTP")
+        [[ -n "$INPUT_SCHEMA" ]] && ARGS+=(--schema "$INPUT_SCHEMA")
+        [[ -n "$INPUT_CONFIG" ]] && ARGS+=(--config "$INPUT_CONFIG")
+        [[ -n "$INPUT_GATE" ]] && ARGS+=(--gate "$INPUT_GATE")
+        [[ -n "$INPUT_MAX_TOKENS" ]] && ARGS+=(--max-tokens "$INPUT_MAX_TOKENS")
+        [[ -n "$INPUT_MAX_TOOL_TOKENS" ]] && ARGS+=(--max-tool-tokens "$INPUT_MAX_TOOL_TOKENS")
+        [[ -n "$INPUT_MAX_TOOLS" ]] && ARGS+=(--max-tools "$INPUT_MAX_TOOLS")
+        [[ -n "$INPUT_CONTEXT_WINDOW" ]] && ARGS+=(--context-window "$INPUT_CONTEXT_WINDOW")
+        [[ -n "$INPUT_TIMEOUT" ]] && ARGS+=(--timeout "$INPUT_TIMEOUT")
+        [[ -n "$INPUT_FAIL_ON" ]] && ARGS+=(--fail-on "$INPUT_FAIL_ON")
+        [[ "$INPUT_CHECK_DETERMINISM" == "true" ]] && ARGS+=(--check-determinism)
+
+        SUMMARY_FILE="${RUNNER_TEMP}/mcp-gate-summary.md"
+        set +e
+        npx --yes "mcp-gate@${INPUT_PKG_VERSION}" "${ARGS[@]}" --format markdown --output "$SUMMARY_FILE"
+        EXIT_CODE=$?
+        set -e
+
+        if [[ -f "$SUMMARY_FILE" ]]; then
+          cat "$SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        if [[ -n "$INPUT_SARIF_FILE" ]]; then
+          set +e
+          npx --yes "mcp-gate@${INPUT_PKG_VERSION}" "${ARGS[@]}" --format sarif --output "$INPUT_SARIF_FILE"
+          set -e
+          echo "sarif-file=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
+        fi
+
+        if [[ "$EXIT_CODE" -eq 0 ]]; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+        exit "$EXIT_CODE"
