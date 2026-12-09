@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "clean-local": {
+      "command": "node",
+      "args": ["clean-stdio-server.mjs"],
+      "cwd": "."
+    },
+    "disabled-server": {
+      "command": "node",
+      "args": ["broken-stdio-server.mjs"],
+      "disabled": true
+    }
+  }
+}

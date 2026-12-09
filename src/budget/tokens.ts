@@ -144,13 +144,33 @@ export function estimateTokens(text: string): number {
   return tokens;
 }
 
+function safeStringifySchema(value: unknown): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(value, (_key: string, val: unknown) => {
+    if (typeof val === 'object' && val !== null) {
+      if (seen.has(val)) {
+        return '[Circular]';
+      }
+      seen.add(val);
+    }
+    return val;
+  });
+}
+
 export function estimateToolTokens(tool: McpTool): Omit<ToolTokenUsage, 'name' | 'percentOfTotal'> {
   const nameTokens = estimateTokens(typeof tool.name === 'string' ? tool.name : '');
   const descriptionTokens = estimateTokens(
     typeof tool.description === 'string' ? tool.description : '',
   );
-  const schemaTokens =
-    tool.inputSchema !== undefined ? estimateTokens(JSON.stringify(tool.inputSchema)) : 0;
+  let schemaTokens = 0;
+  if (tool.inputSchema !== undefined) {
+    try {
+      schemaTokens = estimateTokens(JSON.stringify(tool.inputSchema));
+    } catch {
+      // Fallback for programmatic callers passing circular JS object graphs
+      schemaTokens = estimateTokens(safeStringifySchema(tool.inputSchema));
+    }
+  }
 
   return {
     nameTokens,

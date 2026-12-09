@@ -1,0 +1,46 @@
+{
+  "tools": [
+    {
+      "name": "get_site_metrics",
+      "description": "Fetch pageviews and visitors for a verified site property.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "siteUrl": {
+            "type": "string",
+            "description": "Property URL verified in Search Console."
+          },
+          "days": {
+            "type": "integer",
+            "description": "Lookback window in days."
+          }
+        },
+        "required": ["siteUrl"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "list_sitemaps",
+      "description": "List submitted XML sitemaps and last download timestamps.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "siteUrl": {
+            "type": "string",
+            "description": "Property URL verified in Search Console."
+          }
+        },
+        "required": ["siteUrl"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      }
+    }
+  ]
+}
