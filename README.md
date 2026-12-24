@@ -1,13 +1,13 @@
 # mcp-gate
 
-CI quality gate for **Model Context Protocol (MCP)** servers: stdio stdout-pollution detection, cross-LLM tool JSON Schema lint, context-window token budgets, tool-poisoning checks, and declarative `tools/call` smoke tests — with **zero runtime dependencies**.
+CI quality gate for **Model Context Protocol (MCP)** servers: stdio stdout-pollution detection, cross-LLM tool JSON Schema lint (Claude, OpenAI, Gemini, Grok/xAI), context-window token budgets, tool-poisoning checks, and declarative `tools/call` smoke tests — with **zero runtime dependencies**.
 
 ## Why mcp-gate?
 
 MCP servers silently break in real hosts for five recurring reasons that plain unit tests miss:
 
 1. **Stdio `stdout` pollution:** A single `console.log()` or dependency banner breaks JSON-RPC framing in Claude Desktop and CLI hosts without a stack trace.
-2. **LLM validator rejections:** Top-level `oneOf`/`anyOf`/`allOf`, `array` parameters missing `items`, invalid tool names, or unresolved `$ref` pointers pass generic JSON checks yet fail Anthropic, OpenAI, or Gemini tool registration.
+2. **LLM validator rejections:** Top-level `oneOf`/`anyOf`/`allOf`, `array` parameters missing `items`, invalid tool names, unsupported regex constructs, or unresolved `$ref` pointers pass generic JSON checks yet fail Anthropic, OpenAI, Gemini, or Grok/xAI tool registration.
 3. **Context-window bloat:** Multi-server `.mcp.json` setups quietly burn 10,000+ tokens before the user types a single word.
 4. **Tool poisoning / unsafe actions:** Hidden zero-width Unicode characters, prompt-override directives inside descriptions, or destructive tools missing `annotations.destructiveHint`.
 5. **Broken live round-trips:** `tools/list` pagination loops, non-deterministic tool ordering, or `tools/call` regressions on deployment.
@@ -30,6 +30,9 @@ npx @onlineopti/mcp-gate --config .mcp.json --max-tokens 6000 --check-determinis
 
 # Audit an exported tools/list JSON snapshot offline
 npx @onlineopti/mcp-gate --schema ./tools.json
+
+# Audit a Remote MCP endpoint against Grok/xAI schema constraints
+npx @onlineopti/mcp-gate --http https://your-server.example/mcp --provider xai --max-tools 40
 
 # Emit SARIF v2.1.0 for GitHub Code Scanning
 npx @onlineopti/mcp-gate --stdio "node ./dist/server.js" --format sarif --output mcp-gate.sarif
@@ -80,6 +83,51 @@ Server: node test/fixtures/clean-stdio-server.mjs [type=stdio | tools=2 | tokens
 PASS  errors=0 warnings=0 info=0 (fail-on=error)
 ```
 
+## Using mcp-gate with Grok (xAI)
+
+Grok's [Remote MCP tool](https://docs.grok.com/developers/tools/remote-mcp) injects every exposed tool definition into context unless you pass `allowed_tools`, and xAI always enforces tool `inputSchema` strictly (returning HTTP `400` on rejected schemas).
+
+Run with `--provider xai` (see the full compatibility matrix in [`docs/grok.md`](./docs/grok.md)):
+
+```bash
+npx @onlineopti/mcp-gate --http https://your-server.example/mcp --provider xai --max-tools 40
+```
+
+GitHub Action:
+
+```yaml
+- uses: onlineopti/mcp-gate@v0.3.0
+  with:
+    http: "https://your-server.example/mcp"
+    provider: "xai"
+    max-tools: "40"
+```
+
+Pair the token budget report with `allowed_tools` in the Responses API (`https://api.grok.com/v1`):
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.getenv("XAI_API_KEY"),
+    base_url="https://api.grok.com/v1",
+)
+
+response = client.responses.create(
+    model="grok-4.7",
+    input=[{"role": "user", "content": "Summarize recent issues."}],
+    tools=[
+        {
+            "type": "mcp",
+            "server_url": "https://your-server.example/mcp",
+            "server_label": "my_mcp",
+            "allowed_tools": ["list_issues", "get_issue"],
+        }
+    ],
+)
+```
+
 ## GitHub Action
 
 Drop `mcp-gate` into any pull-request workflow to enforce budgets, post Markdown summaries, and upload SARIF alerts:
@@ -99,7 +147,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
 
-      - uses: onlineopti/mcp-gate@v0.2.0
+      - uses: onlineopti/mcp-gate@v0.3.0
         with:
           stdio: "node dist/server.js"
           max-tokens: "4000"
@@ -169,6 +217,7 @@ npx @onlineopti/mcp-gate --gate mcp-gate.json
 | `--gate <mcp-gate.json>` | Load servers, rule overrides, budgets, and smoke tests from config |
 | `--format <fmt>` | `pretty` (default), `json`, `markdown`, or `sarif` |
 | `--output <file>` | Write output to a file instead of stdout |
+| `--provider <name>` | Schema compatibility profile: `generic` (default) or `xai` |
 | `--max-tokens <n>` | Fail if total tool definition tokens exceed `<n>` (default warn at `8000`) |
 | `--max-tool-tokens <n>` | Fail if any single tool exceeds `<n>` tokens (default warn at `500`) |
 | `--max-tools <n>` | Fail if tool count exceeds `<n>` (default warn at `40`) |
@@ -181,7 +230,7 @@ npx @onlineopti/mcp-gate --gate mcp-gate.json
 
 Exit codes: `0` pass, `1` gate violation or smoke test failure, `2` invalid CLI usage/config.
 
-## Built-in Rules (25)
+## Built-in Rules (33)
 
 | Rule ID | Category | Default | Description |
 | --- | --- | --- | --- |
@@ -210,6 +259,14 @@ Exit codes: `0` pass, `1` gate violation or smoke test failure, `2` invalid CLI 
 | `budget/tool-tokens-exceeded` | budget | `warn`* | Tool exceeds per-tool limit (`error` when `--max-tool-tokens` is set) |
 | `budget/total-tokens-exceeded` | budget | `warn`* | Total tools exceed total limit (`error` when `--max-tokens` is set) |
 | `budget/too-many-tools` | budget | `warn`* | Exposed tools exceed count limit (`error` when `--max-tools` is set) |
+| `xai/root-union-non-object` | provider | `error` | (`--provider xai`) Root `inputSchema` is nullable or has a non-object `anyOf`/`oneOf` branch |
+| `xai/tuple-items-array` | provider | `error` | (`--provider xai`) Array `items` is an array instead of `prefixItems` |
+| `xai/false-property-schema` | provider | `error` | (`--provider xai`) Property schema is boolean `false` |
+| `xai/empty-combinator` | provider | `error` | (`--provider xai`) Empty `anyOf`, `oneOf`, or `allOf` array |
+| `xai/unsupported-pattern` | provider | `error` | (`--provider xai`) Invalid regex or backreference / Unicode property / word boundary |
+| `xai/unenforced-keyword` | provider | `warn` | (`--provider xai`) Keyword, `format`, external `$ref`, or regex construct accepted but not enforced |
+| `xai/too-many-tools` | provider | `error` | (`--provider xai`) More than 1,000 exposed tools |
+| `xai/stdio-not-remote` | provider | `info` | (`--provider xai`) `stdio` target noted as unsupported directly by Grok Remote MCP |
 
 ## Programmatic API
 

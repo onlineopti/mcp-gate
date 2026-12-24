@@ -1,7 +1,7 @@
 {
   "name": "@onlineopti/mcp-gate",
   "version": "0.2.0",
-  "description": "CI quality gate for MCP servers: stdio hygiene, cross-LLM tool schema lint, context-window token budgets, and live smoke tests.",
+  "description": "CI quality gate for MCP servers: stdio hygiene, cross-LLM tool schema lint (Claude, OpenAI, Gemini, Grok/xAI), context-window token budgets, and live smoke tests.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -20,6 +20,10 @@
     "model-context-protocol",
     "claude",
     "claude-code",
+    "grok",
+    "xai",
+    "function-calling",
+    "remote-mcp",
     "llm",
     "cli",
     "linter",

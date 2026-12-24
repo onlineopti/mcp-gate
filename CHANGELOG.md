@@ -2,6 +2,16 @@
 
 All notable changes to `mcp-gate` will be documented in this file.
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- **xAI / Grok Provider Profile (`--provider xai`):** Added `provider?: 'generic' | 'xai'` on `GateOptions`, `--provider <generic|xai>` CLI flag, `mcp-gate.json` `provider` field, and `action.yml` `provider` input (default `generic`).
+- **8 Built-in `provider` Rules (33 Total):** `xai/root-union-non-object`, `xai/tuple-items-array`, `xai/false-property-schema`, `xai/empty-combinator`, `xai/unsupported-pattern`, `xai/unenforced-keyword`, `xai/too-many-tools`, and `xai/stdio-not-remote`, aligned with xAI's documented Function Calling, Structured Outputs, and Remote MCP specs.
+- **Grok Documentation & Matrix:** Added `docs/grok.md` and a "Using mcp-gate with Grok (xAI)" section in `README.md` with Remote MCP `allowed_tools` guidance and Action example pinned to `v0.3.0`.
+
+### Changed
+- Under `--provider xai`, valid root `anyOf`/`oneOf` object unions suppress `schema/root-combinator` and `schema/root-not-object`, and `schema/unsupported-keywords` is replaced by `xai/unenforced-keyword` (leaving `patternProperties`, `propertyNames`, and `(?i)` unwarned). Default `--provider generic` behavior is unchanged.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
