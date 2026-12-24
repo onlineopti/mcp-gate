@@ -32,10 +32,10 @@ function makeCleanTool(overrides?: Partial<McpTool>): McpTool {
 }
 
 describe('RULE_CATALOG and lintTools', () => {
-  it('registers all 25 documented rules', () => {
-    expect(RULE_CATALOG).toHaveLength(25);
+  it('registers all 33 documented rules', () => {
+    expect(RULE_CATALOG).toHaveLength(33);
     const ids = new Set(RULE_CATALOG.map((r) => r.id));
-    expect(ids.size).toBe(25);
+    expect(ids.size).toBe(33);
   });
 
   it('produces zero diagnostics on a clean tool', () => {

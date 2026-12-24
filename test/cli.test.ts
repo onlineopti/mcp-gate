@@ -64,6 +64,8 @@ describe('CLI parser and runner', () => {
     expect(() => parseCliArgs(['--unknown'])).toThrow(/Unknown argument/);
     expect(() => parseCliArgs(['--max-tokens', 'abc'])).toThrow(/non-negative integer/);
     expect(() => parseCliArgs(['--rule', 'bad'])).toThrow(/Invalid --rule/);
+    expect(() => parseCliArgs(['--provider', 'invalid'])).toThrow(/Unsupported --provider/);
+    expect(parseCliArgs(['--provider', 'xai']).provider).toBe('xai');
   });
 
   it('handles --help, --version, missing targets, and offline --schema passes', async () => {
@@ -77,14 +79,25 @@ describe('CLI parser and runner', () => {
 
     const rulesPrettyCap = makeMemoryIo();
     expect(await runCli(['--list-rules'], rulesPrettyCap.io)).toBe(0);
-    expect(rulesPrettyCap.getOut()).toContain('mcp-gate built-in rules (25):');
+    expect(rulesPrettyCap.getOut()).toContain('mcp-gate built-in rules (33):');
     expect(rulesPrettyCap.getOut()).toContain('schema/output-not-object');
+    expect(rulesPrettyCap.getOut()).toContain('xai/root-union-non-object');
 
     const rulesJsonCap = makeMemoryIo();
     expect(await runCli(['--list-rules', '--format', 'json'], rulesJsonCap.io)).toBe(0);
     const rulesList = JSON.parse(rulesJsonCap.getOut()) as Array<{ id: string }>;
-    expect(rulesList).toHaveLength(25);
+    expect(rulesList).toHaveLength(33);
     expect(rulesList.some((r) => r.id === 'schema/output-required-not-in-properties')).toBe(true);
+    expect(rulesList.some((r) => r.id === 'xai/unsupported-pattern')).toBe(true);
+
+    const xaiSchemaCap = makeMemoryIo();
+    expect(
+      await runCli(
+        ['--schema', path.resolve('test/fixtures/xai-tools.json'), '--provider', 'xai'],
+        xaiSchemaCap.io,
+      ),
+    ).toBe(1);
+    expect(xaiSchemaCap.getOut()).toContain('xai/root-union-non-object');
 
     const missingCap = makeMemoryIo();
     expect(await runCli([], missingCap.io)).toBe(2);

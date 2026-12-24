@@ -1,0 +1,154 @@
+[
+  {
+    "name": "xai_ok",
+    "description": "Valid tool using root oneOf of object variants, patternProperties, and case-insensitive regex.",
+    "inputSchema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "email",
+              "description": "Notification channel."
+            },
+            "address": {
+              "type": "string",
+              "format": "email",
+              "pattern": "^(?i)[a-z0-9._%+-]+@[a-z0-9.-]+$",
+              "description": "Recipient email address."
+            }
+          },
+          "required": ["kind", "address"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "tags",
+              "description": "Tag payload discriminator."
+            },
+            "labels": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z_]+$": {
+                  "type": "string",
+                  "description": "Label value."
+                }
+              },
+              "description": "Arbitrary lowercase labels."
+            }
+          },
+          "required": ["kind", "labels"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "xai_root_union_bad",
+    "description": "Root anyOf includes a non-object branch rejected by xAI.",
+    "inputSchema": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string", "description": "Search query." }
+          }
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "xai_root_nullable",
+    "description": "Nullable root schema rejected by xAI.",
+    "inputSchema": {
+      "type": ["object", "null"],
+      "properties": {
+        "id": { "type": "string", "description": "Item ID." }
+      }
+    }
+  },
+  {
+    "name": "xai_tuple_items",
+    "description": "Array items tuple syntax rejected by xAI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "coords": {
+          "type": "array",
+          "items": [{ "type": "number" }, { "type": "number" }],
+          "description": "Latitude and longitude pair."
+        }
+      }
+    }
+  },
+  {
+    "name": "xai_false_prop",
+    "description": "Boolean false property schema rejected by xAI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "legacy": false,
+        "name": { "type": "string", "description": "Display name." }
+      }
+    }
+  },
+  {
+    "name": "xai_empty_combinator",
+    "description": "Empty combinator array rejected by xAI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [],
+          "description": "Unsatisfiable field."
+        }
+      }
+    }
+  },
+  {
+    "name": "xai_bad_pattern",
+    "description": "Word boundary regex pattern rejected by xAI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "\\bword\\b",
+          "description": "Slug token."
+        }
+      }
+    }
+  },
+  {
+    "name": "xai_unenforced",
+    "description": "Keywords, formats, and regex constructs accepted but not enforced by xAI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "number",
+          "multipleOf": 5,
+          "description": "Step increment."
+        },
+        "color": {
+          "type": "string",
+          "format": "color",
+          "description": "CSS color value."
+        },
+        "code": {
+          "type": "string",
+          "pattern": "(?<=foo)bar",
+          "description": "Code suffix."
+        },
+        "negated": {
+          "type": "string",
+          "not": { "const": "forbidden" },
+          "description": "Negated value."
+        }
+      }
+    }
+  }
+]
