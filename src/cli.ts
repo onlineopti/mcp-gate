@@ -11,7 +11,7 @@ import { formatPrettyReport } from './reporters/pretty.js';
 import { formatSarifReport } from './reporters/sarif.js';
 import { RULE_CATALOG } from './rules/index.js';
 import { splitCommand } from './transport/command.js';
-import type { GateOptions, NamedTarget, RuleSetting } from './types.js';
+import type { GateOptions, NamedTarget, Provider, RuleSetting } from './types.js';
 
 export type OutputFormat = 'pretty' | 'json' | 'markdown' | 'sarif';
 
@@ -28,6 +28,7 @@ interface ParsedArgs {
   configPath?: string;
   gatePath?: string;
   format: OutputFormat;
+  provider?: Provider;
   maxTotalTokens?: number;
   maxToolTokens?: number;
   maxTools?: number;
@@ -63,6 +64,7 @@ Targets:
 Options:
   --format <fmt>            Output format: pretty (default), json, markdown, sarif
   --output <file>           Write formatted output to a file instead of stdout
+  --provider <name>         Provider schema profile: generic (default) or xai
   --max-tokens <n>          Fail if total tool definition tokens exceed <n>
   --max-tool-tokens <n>     Fail if any single tool exceeds <n> tokens
   --max-tools <n>           Fail if exposed tool count exceeds <n>
@@ -190,6 +192,14 @@ export function parseCliArgs(argv: readonly string[]): ParsedArgs {
       case '--output':
         parsed.outputPath = nextVal();
         break;
+      case '--provider': {
+        const provider = nextVal();
+        if (provider !== 'generic' && provider !== 'xai') {
+          throw new Error(`Unsupported --provider "${provider}". Choose generic or xai.`);
+        }
+        parsed.provider = provider;
+        break;
+      }
       case '--max-tokens':
         parsed.maxTotalTokens = parsePositiveInt('--max-tokens', nextVal());
         break;
@@ -332,6 +342,7 @@ export async function runCli(argv: readonly string[], customIo?: Partial<CliIo>)
     const mergedOptions: GateOptions = {
       ...fileOptions,
       rules: { ...fileOptions.rules, ...args.rules },
+      ...(args.provider !== undefined ? { provider: args.provider } : {}),
       ...(args.maxTotalTokens !== undefined ? { maxTotalTokens: args.maxTotalTokens } : {}),
       ...(args.maxToolTokens !== undefined ? { maxToolTokens: args.maxToolTokens } : {}),
       ...(args.maxTools !== undefined ? { maxTools: args.maxTools } : {}),

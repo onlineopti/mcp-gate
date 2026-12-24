@@ -81,12 +81,25 @@ function buildServerReport(probe: ProbeResult, options?: GateOptions): ServerAud
   });
 
   const transportDiagnostics = applyRuleOverrides(probe.diagnostics, options?.rules);
+  const providerDiagnostics: Diagnostic[] = [];
+  if (options?.provider === 'xai' && probe.targetType === 'stdio') {
+    const severity = resolveRuleSeverity('xai/stdio-not-remote', options.rules, 'info');
+    if (severity) {
+      providerDiagnostics.push({
+        ruleId: 'xai/stdio-not-remote',
+        severity,
+        message:
+          'Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.',
+        server: probe.serverName,
+      });
+    }
+  }
   const toolDiagnostics = lintTools(probe.tools, budget, {
     ...options,
     serverName: probe.serverName,
   });
 
-  const diagnostics = [...transportDiagnostics, ...toolDiagnostics];
+  const diagnostics = [...transportDiagnostics, ...providerDiagnostics, ...toolDiagnostics];
   const counts = countDiagnostics(diagnostics);
   const passed = determinePassed(counts, probe.smokeResults, failOn);
 

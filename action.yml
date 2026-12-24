@@ -41,6 +41,10 @@ inputs:
     description: 'Failure severity threshold (error or warn)'
     required: false
     default: 'error'
+  provider:
+    description: 'Provider schema profile (generic or xai)'
+    required: false
+    default: 'generic'
   check-determinism:
     description: 'Run tools/list twice and warn if results differ'
     required: false
@@ -88,6 +92,7 @@ runs:
         INPUT_CONTEXT_WINDOW: ${{ inputs.context-window }}
         INPUT_TIMEOUT: ${{ inputs.timeout }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PROVIDER: ${{ inputs.provider }}
         INPUT_CHECK_DETERMINISM: ${{ inputs.check-determinism }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_PKG_VERSION: ${{ inputs.mcp-gate-version }}
@@ -104,6 +109,7 @@ runs:
         [[ -n "$INPUT_CONTEXT_WINDOW" ]] && ARGS+=(--context-window "$INPUT_CONTEXT_WINDOW")
         [[ -n "$INPUT_TIMEOUT" ]] && ARGS+=(--timeout "$INPUT_TIMEOUT")
         [[ -n "$INPUT_FAIL_ON" ]] && ARGS+=(--fail-on "$INPUT_FAIL_ON")
+        [[ -n "$INPUT_PROVIDER" ]] && ARGS+=(--provider "$INPUT_PROVIDER")
         [[ "$INPUT_CHECK_DETERMINISM" == "true" ]] && ARGS+=(--check-determinism)
 
         SUMMARY_FILE="${RUNNER_TEMP}/mcp-gate-summary.md"

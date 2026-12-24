@@ -58,7 +58,8 @@ export interface NamedTarget {
 
 export type Severity = 'error' | 'warn' | 'info';
 export type RuleSetting = Severity | 'off';
-export type RuleCategory = 'stdio' | 'protocol' | 'schema' | 'quality' | 'budget';
+export type RuleCategory = 'stdio' | 'protocol' | 'schema' | 'quality' | 'budget' | 'provider';
+export type Provider = 'generic' | 'xai';
 
 export interface RuleDefinition {
   id: string;
@@ -125,6 +126,7 @@ export interface SmokeTestResult {
 }
 
 export interface GateOptions {
+  provider?: Provider;
   rules?: Partial<Record<string, RuleSetting>>;
   maxTotalTokens?: number;
   maxToolTokens?: number;

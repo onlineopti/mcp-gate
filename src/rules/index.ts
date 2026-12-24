@@ -44,7 +44,7 @@ export const RULE_CATALOG: readonly RuleDefinition[] = [
     category: 'protocol',
     defaultSeverity: 'error',
     summary:
-      'Tool name must match ^[a-zA-Z0-9_-]{1,64}$ for Anthropic/OpenAI/Gemini compatibility.',
+      'Tool name must match ^[a-zA-Z0-9_-]{1,64}$ for Anthropic/OpenAI/Gemini/xAI compatibility.',
   },
   {
     id: 'protocol/nondeterministic-tools',
@@ -168,6 +168,61 @@ export const RULE_CATALOG: readonly RuleDefinition[] = [
     defaultSeverity: 'warn',
     summary: 'Exposed tool count exceeds recommended limit for reliable tool selection.',
   },
+  {
+    id: 'xai/root-union-non-object',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary:
+      '(--provider xai) Root inputSchema is nullable or has a root anyOf/oneOf branch that is not type "object".',
+  },
+  {
+    id: 'xai/tuple-items-array',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary:
+      '(--provider xai) Array schema uses array-valued "items" (xAI returns 400; use "prefixItems").',
+  },
+  {
+    id: 'xai/false-property-schema',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary: '(--provider xai) Property schema is boolean false (rejected by xAI with 400).',
+  },
+  {
+    id: 'xai/empty-combinator',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary:
+      '(--provider xai) Combinator anyOf/oneOf/allOf has zero entries (rejected by xAI with 400).',
+  },
+  {
+    id: 'xai/unsupported-pattern',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary:
+      '(--provider xai) Regex pattern is invalid or uses backreferences, Unicode property escapes, or word boundaries rejected by xAI.',
+  },
+  {
+    id: 'xai/unenforced-keyword',
+    category: 'provider',
+    defaultSeverity: 'warn',
+    summary:
+      '(--provider xai) Schema keyword, format, or pattern construct is accepted by xAI but not enforced in generated arguments.',
+  },
+  {
+    id: 'xai/too-many-tools',
+    category: 'provider',
+    defaultSeverity: 'error',
+    summary:
+      '(--provider xai) Server exposes more than 1,000 tools (xAI rejects requests over 1,000 tools with 400).',
+  },
+  {
+    id: 'xai/stdio-not-remote',
+    category: 'provider',
+    defaultSeverity: 'info',
+    summary:
+      '(--provider xai) Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.',
+  },
 ] as const;
 
 const RULE_DEFAULT_MAP = new Map<string, Severity>(
@@ -187,6 +242,125 @@ const UNSUPPORTED_KEYWORDS = [
   'not',
   'propertyNames',
 ] as const;
+
+const XAI_MAX_TOOLS = 1000;
+
+const XAI_UNENFORCED_KEYWORDS = [
+  'not',
+  'if',
+  'then',
+  'else',
+  'multipleOf',
+  'dependentRequired',
+  'dependentSchemas',
+  'uniqueItems',
+  'contains',
+  'minContains',
+  'maxContains',
+] as const;
+
+const XAI_ENFORCED_FORMATS = new Set([
+  'date',
+  'time',
+  'date-time',
+  'duration',
+  'email',
+  'hostname',
+  'ipv4',
+  'ipv6',
+  'uuid',
+  'uri',
+  'uri-reference',
+  'uri-template',
+  'json-pointer',
+  'relative-json-pointer',
+]);
+
+function isNullableType(typeValue: unknown): boolean {
+  if (typeValue === 'null') {
+    return true;
+  }
+  return Array.isArray(typeValue) && typeValue.includes('null');
+}
+
+function isObjectBranch(branch: unknown): boolean {
+  return isRecord(branch) && branch.type === 'object';
+}
+
+function inspectXaiPattern(pattern: string): { unsupported: string[]; unenforced: string[] } {
+  const unsupported = new Set<string>();
+  const unenforced = new Set<string>();
+  let inCharClass = false;
+
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      const next = pattern[i + 1];
+      if (next !== undefined) {
+        if (!inCharClass && (next === 'b' || next === 'B')) {
+          unsupported.add(`word boundary "\\${next}"`);
+        } else if (next >= '1' && next <= '9') {
+          unsupported.add(`backreference "\\${next}"`);
+        } else if (next === 'k' && pattern[i + 2] === '<') {
+          unsupported.add('named backreference "\\k<...>"');
+        } else if ((next === 'p' || next === 'P') && pattern[i + 2] === '{') {
+          unsupported.add(`Unicode property escape "\\${next}{...}"`);
+        }
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '[' && !inCharClass) {
+      inCharClass = true;
+      if (pattern[i + 1] === '^') {
+        i += 1;
+      }
+      if (pattern[i + 1] === ']') {
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === ']' && inCharClass) {
+      inCharClass = false;
+      continue;
+    }
+
+    if (!inCharClass && ch === '(' && pattern[i + 1] === '?') {
+      if (pattern.startsWith('(?<=', i) || pattern.startsWith('(?<!', i)) {
+        unenforced.add('lookbehind assertion');
+      } else if (pattern.startsWith('(?P<', i)) {
+        unenforced.add('Python-style named group "(?P<name>...)"');
+      } else {
+        const modMatch = /^\(\?([a-zA-Z-]+)[:)]/.exec(pattern.slice(i));
+        if (modMatch?.[1]) {
+          const nonI = modMatch[1].replace(/[i-]/g, '');
+          if (nonI.length > 0) {
+            unenforced.add(`inline modifier "(?${modMatch[1]})"`);
+          }
+        }
+      }
+    }
+  }
+
+  const normalized = pattern
+    .replace(/\(\?P</g, '(?<')
+    .replace(/\(\?[a-zA-Z-]+\)/g, '')
+    .replace(/\(\?[a-zA-Z-]+:/g, '(?:');
+
+  try {
+    // Validate regex syntax after normalizing xAI-accepted inline modifiers and named groups.
+    new RegExp(normalized);
+  } catch {
+    unsupported.add('invalid regular expression');
+  }
+
+  return {
+    unsupported: [...unsupported],
+    unenforced: [...unenforced],
+  };
+}
 
 const DESTRUCTIVE_VERBS = new Set([
   'delete',
@@ -327,6 +501,7 @@ function validateSchemaTree(
   toolName: string,
   walkRules: SchemaWalkRules,
   push: PushDiagnostic,
+  isXai = false,
 ): void {
   const visited = new WeakSet<object>();
 
@@ -336,14 +511,78 @@ function validateSchemaTree(
     }
     visited.add(node);
 
-    if (typeof node.$ref === 'string' && !resolveJsonPointer(rootSchema, node.$ref)) {
-      push(walkRules.unresolvedRef, `Unresolved or external $ref "${node.$ref}".`, {
-        tool: toolName,
-        path: `${path}.$ref`,
-      });
+    if (typeof node.$ref === 'string') {
+      if (isXai && /^https?:\/\//i.test(node.$ref)) {
+        push(
+          'xai/unenforced-keyword',
+          `External URL $ref "${node.$ref}" is accepted by xAI but not enforced in generated arguments.`,
+          { tool: toolName, path: `${path}.$ref` },
+        );
+      }
+      if (!resolveJsonPointer(rootSchema, node.$ref)) {
+        push(walkRules.unresolvedRef, `Unresolved or external $ref "${node.$ref}".`, {
+          tool: toolName,
+          path: `${path}.$ref`,
+        });
+      }
     }
 
-    if (walkRules.unsupportedKeywords) {
+    if (isXai) {
+      for (const kw of XAI_UNENFORCED_KEYWORDS) {
+        if (Object.hasOwn(node, kw) && node[kw] !== undefined) {
+          push(
+            'xai/unenforced-keyword',
+            `Keyword "${kw}" is accepted by xAI but not enforced in generated arguments.`,
+            { tool: toolName, path: `${path}.${kw}` },
+          );
+        }
+      }
+
+      if (typeof node.format === 'string' && !XAI_ENFORCED_FORMATS.has(node.format)) {
+        push(
+          'xai/unenforced-keyword',
+          `String format "${node.format}" is accepted by xAI but not enforced in generated arguments.`,
+          { tool: toolName, path: `${path}.format` },
+        );
+      }
+
+      if (typeof node.pattern === 'string') {
+        const patternCheck = inspectXaiPattern(node.pattern);
+        if (patternCheck.unsupported.length > 0) {
+          push(
+            'xai/unsupported-pattern',
+            `Pattern "${node.pattern}" is rejected by xAI: ${patternCheck.unsupported.join(', ')}.`,
+            { tool: toolName, path: `${path}.pattern` },
+          );
+        }
+        if (patternCheck.unenforced.length > 0) {
+          push(
+            'xai/unenforced-keyword',
+            `Pattern "${node.pattern}" uses constructs accepted by xAI but not enforced in generated arguments: ${patternCheck.unenforced.join(', ')}.`,
+            { tool: toolName, path: `${path}.pattern` },
+          );
+        }
+      }
+
+      if (Array.isArray(node.items)) {
+        push(
+          'xai/tuple-items-array',
+          'Array "items" must not be an array for xAI (returns 400); use "prefixItems" instead.',
+          { tool: toolName, path: `${path}.items` },
+        );
+      }
+
+      for (const combinator of ['oneOf', 'anyOf', 'allOf'] as const) {
+        const list = node[combinator];
+        if (Array.isArray(list) && list.length === 0) {
+          push(
+            'xai/empty-combinator',
+            `Combinator "${combinator}" must not be empty for xAI (returns 400).`,
+            { tool: toolName, path: `${path}.${combinator}` },
+          );
+        }
+      }
+    } else if (walkRules.unsupportedKeywords) {
       for (const kw of UNSUPPORTED_KEYWORDS) {
         if (Object.hasOwn(node, kw) && node[kw] !== undefined) {
           push(
@@ -403,6 +642,14 @@ function validateSchemaTree(
 
     if (props) {
       for (const [propName, propSchema] of Object.entries(props)) {
+        if (isXai && propSchema === false) {
+          push(
+            'xai/false-property-schema',
+            `Property "${propName}" has boolean schema false, which xAI rejects with 400.`,
+            { tool: toolName, path: `${path}.properties.${propName}` },
+          );
+          continue;
+        }
         walk(propSchema, `${path}.properties.${propName}`, true);
       }
     }
@@ -455,6 +702,7 @@ export function lintTools(
   const diagnostics: Diagnostic[] = [];
   const rules = options?.rules;
   const server = options?.serverName;
+  const isXai = options?.provider === 'xai';
 
   const push = (
     ruleId: string,
@@ -536,28 +784,67 @@ export function lintTools(
       });
     } else {
       const rootSchema = tool.inputSchema;
+      const rootAnyOf = Array.isArray(rootSchema.anyOf) ? rootSchema.anyOf : undefined;
+      const rootOneOf = Array.isArray(rootSchema.oneOf) ? rootSchema.oneOf : undefined;
+      const rootAllOf = Array.isArray(rootSchema.allOf) ? rootSchema.allOf : undefined;
+      const rootNullable = isNullableType(rootSchema.type);
 
-      if (
-        Array.isArray(rootSchema.oneOf) ||
-        Array.isArray(rootSchema.anyOf) ||
-        Array.isArray(rootSchema.allOf)
-      ) {
-        push(
-          'schema/root-combinator',
-          `Tool "${toolName}" uses top-level oneOf/anyOf/allOf, which Anthropic/OpenAI/Gemini reject.`,
-          { tool: toolName, path: 'inputSchema' },
-        );
+      const hasValidXaiRootUnion =
+        isXai &&
+        !rootNullable &&
+        !rootAllOf &&
+        ((rootAnyOf !== undefined &&
+          !rootOneOf &&
+          rootAnyOf.length > 0 &&
+          rootAnyOf.every(isObjectBranch)) ||
+          (rootOneOf !== undefined &&
+            !rootAnyOf &&
+            rootOneOf.length > 0 &&
+            rootOneOf.every(isObjectBranch)));
+
+      if (isXai) {
+        if (rootNullable) {
+          push(
+            'xai/root-union-non-object',
+            `Tool "${toolName}" inputSchema root must not be nullable for xAI (returns 400).`,
+            { tool: toolName, path: 'inputSchema.type' },
+          );
+        }
+        if (rootAnyOf && rootAnyOf.length > 0 && !rootAnyOf.every(isObjectBranch)) {
+          push(
+            'xai/root-union-non-object',
+            `Tool "${toolName}" inputSchema root anyOf has a non-object branch, which xAI rejects with 400.`,
+            { tool: toolName, path: 'inputSchema.anyOf' },
+          );
+        }
+        if (rootOneOf && rootOneOf.length > 0 && !rootOneOf.every(isObjectBranch)) {
+          push(
+            'xai/root-union-non-object',
+            `Tool "${toolName}" inputSchema root oneOf has a non-object branch, which xAI rejects with 400.`,
+            { tool: toolName, path: 'inputSchema.oneOf' },
+          );
+        }
       }
 
-      if (rootSchema.type !== 'object') {
-        push(
-          'schema/root-not-object',
-          `Tool "${toolName}" inputSchema root must have "type": "object" (found ${JSON.stringify(rootSchema.type ?? null)}).`,
-          { tool: toolName, path: 'inputSchema.type' },
-        );
+      if (!hasValidXaiRootUnion) {
+        if (rootOneOf || rootAnyOf || rootAllOf) {
+          push(
+            'schema/root-combinator',
+            `Tool "${toolName}" uses top-level oneOf/anyOf/allOf, which Anthropic/OpenAI/Gemini reject.`,
+            { tool: toolName, path: 'inputSchema' },
+          );
+        }
+
+        if (rootSchema.type !== 'object') {
+          push(
+            'schema/root-not-object',
+            `Tool "${toolName}" inputSchema root must have "type": "object" (found ${JSON.stringify(rootSchema.type ?? null)}).`,
+            { tool: toolName, path: 'inputSchema.type' },
+          );
+        }
       }
 
-      validateSchemaTree(rootSchema, 'inputSchema', toolName, INPUT_SCHEMA_RULES, push);
+      validateSchemaTree(rootSchema, 'inputSchema', toolName, INPUT_SCHEMA_RULES, push, isXai);
     }
 
     // Optional output schema checks (MCP 2025+ structuredContent)
@@ -619,6 +906,13 @@ export function lintTools(
       {
         fallbackSeverity: hasExplicitMaxTools ? 'error' : 'warn',
       },
+    );
+  }
+
+  if (isXai && tools.length > XAI_MAX_TOOLS) {
+    push(
+      'xai/too-many-tools',
+      `Server exposes ${tools.length} tools, exceeding xAI's maximum of ${XAI_MAX_TOOLS} tools per request (returns 400).`,
     );
   }
 

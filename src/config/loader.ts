@@ -5,6 +5,7 @@ import type {
   HttpTarget,
   McpTool,
   NamedTarget,
+  Provider,
   RuleSetting,
   SchemaTarget,
   SmokeTestCase,
@@ -246,8 +247,18 @@ export async function loadGateConfig(
     : undefined;
 
   const failOn = parsed.failOn === 'warn' || parsed.failOn === 'error' ? parsed.failOn : undefined;
+  let provider: Provider | undefined;
+  if (parsed.provider !== undefined) {
+    if (parsed.provider !== 'generic' && parsed.provider !== 'xai') {
+      throw new Error(
+        `Invalid provider "${String(parsed.provider)}" in "${filePath}". Use "generic" or "xai".`,
+      );
+    }
+    provider = parsed.provider;
+  }
 
   const options: GateOptions = {
+    ...(provider ? { provider } : {}),
     ...(rules ? { rules } : {}),
     ...(typeof parsed.maxTotalTokens === 'number' ? { maxTotalTokens: parsed.maxTotalTokens } : {}),
     ...(typeof parsed.maxToolTokens === 'number' ? { maxToolTokens: parsed.maxToolTokens } : {}),
