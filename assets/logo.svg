@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="mcp-gate logo">
+  <rect x="0" y="0" width="512" height="512" fill="#0B1120"/>
+  <rect x="44" y="44" width="424" height="424" rx="56" fill="#111C33" stroke="#1E293B" stroke-width="4"/>
+  <path d="M116 144 H196 V176 H148 V336 H196 V368 H116 Z" fill="#E2E8F0"/>
+  <path d="M396 144 H316 V176 H364 V336 H316 V368 H396 Z" fill="#E2E8F0"/>
+  <path d="M256 140 L332 174 V252 C332 308 299 348 256 372 C213 348 180 308 180 252 V174 Z" fill="#1E293B" stroke="#38BDF8" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M218 256 L246 284 L298 224" fill="none" stroke="#38BDF8" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

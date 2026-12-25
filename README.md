@@ -25,7 +25,7 @@ npx @onlineopti/mcp-gate --stdio "node ./dist/server.js"
 # Audit a Streamable HTTP / SSE MCP endpoint with custom auth header
 npx @onlineopti/mcp-gate --http https://example.com/mcp --header "Authorization: Bearer $MCP_TOKEN"
 
-# Audit an entire Claude Code / Cursor .mcp.json file with a 6,000-token budget
+# Audit an entire Grok Build / Cursor / Claude Code .mcp.json file with a 6,000-token budget
 npx @onlineopti/mcp-gate --config .mcp.json --max-tokens 6000 --check-determinism
 
 # Audit an exported tools/list JSON snapshot offline
@@ -101,6 +101,21 @@ GitHub Action:
     http: "https://your-server.example/mcp"
     provider: "xai"
     max-tools: "40"
+```
+
+### Grok Build & Grok Bot Plugin
+
+Audit MCP server bundles configured in `.mcp.json` for Grok Build / Grok Bot workflows before shipping:
+
+```bash
+npx @onlineopti/mcp-gate --config .mcp.json --provider xai --max-tokens 6000
+```
+
+This repository also ships as a ready-to-install Grok Build & Cursor plugin (`.grok-plugin/plugin.json`, `.grok-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, 3 skills: `mcp-audit`, `grok-xai-schema`, `mcp-token-budget`, and 2 commands: `audit-mcp`, `grok-allowlist`):
+
+```bash
+grok plugin marketplace add onlineopti/mcp-gate
+grok plugin install mcp-gate
 ```
 
 ### Generate a Grok Remote MCP `allowed_tools` list

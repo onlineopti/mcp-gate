@@ -1,0 +1,24 @@
+{
+  "name": "mcp-gate-marketplace",
+  "description": "MCP quality gate and Grok/xAI schema auditing plugin.",
+  "owner": {
+    "name": "onlineopti"
+  },
+  "plugins": [
+    {
+      "name": "mcp-gate",
+      "description": "Audit MCP servers for stdio hygiene, Grok/xAI JSON Schema compatibility, context-window token budgets, and Remote MCP allowed_tools.",
+      "category": "development",
+      "source": "./",
+      "homepage": "https://github.com/onlineopti/mcp-gate",
+      "keywords": [
+        "mcp-gate",
+        "mcp",
+        "grok",
+        "xai",
+        "remote-mcp",
+        "json-schema"
+      ]
+    }
+  ]
+}

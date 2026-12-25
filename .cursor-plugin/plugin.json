@@ -1,0 +1,25 @@
+{
+  "name": "mcp-gate",
+  "version": "0.5.0",
+  "description": "Audit MCP servers for stdio hygiene, Grok/xAI JSON Schema compatibility, token budgets, and Remote MCP allowed_tools.",
+  "author": {
+    "name": "onlineopti",
+    "url": "https://github.com/onlineopti"
+  },
+  "homepage": "https://github.com/onlineopti/mcp-gate",
+  "repository": "https://github.com/onlineopti/mcp-gate",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-gate",
+    "grok",
+    "xai",
+    "remote-mcp",
+    "json-schema",
+    "token-budget",
+    "ci"
+  ],
+  "logo": "assets/logo.svg",
+  "skills": "skills",
+  "commands": "commands"
+}

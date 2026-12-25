@@ -8,6 +8,7 @@ All notable changes to `mcp-gate` will be documented in this file.
 - **Grok Remote MCP Allowlist (`mcp-gate allowlist`):** Added `buildXaiAllowlist()`, `deriveServerLabel()`, and `formatAllowlistSummary()` in `src/allowlist/xai.ts` (exported from `src/index.ts`) and CLI subcommand `mcp-gate allowlist --provider xai [--include <p>] [--exclude <p>] [--max-tokens <n>] [--max-tools <n>] [--server-label <s>] [--server-url <url>] [--out <f>]`.
 - **Grok Compatibility Report (`docs/grok-compat-report.md`):** Audited popular keyless npm MCP servers against `--provider xai` and `export --provider xai --fix`, storing raw JSON outputs under `docs/compat-data/`.
 - **BYO-Key Examples (`examples/grok/`):** Added `export_and_call.py`, `export_and_call.mjs`, and `remote_mcp_allowlist.py` (excluded from the npm tarball and Biome lint).
+- **Grok Build & Cursor Plugin:** Added `.grok-plugin/plugin.json`, `.grok-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, solid-plate `assets/logo.svg`, 3 skills (`mcp-audit`, `grok-xai-schema`, `mcp-token-budget`), 2 commands (`audit-mcp`, `grok-allowlist`), and Grok Build / Grok Bot README guidance.
 
 ### Changed
 - Bumped GitHub Action examples in `README.md` to `onlineopti/mcp-gate@v0.5.0`.
