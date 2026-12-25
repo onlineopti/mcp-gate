@@ -1,0 +1,74 @@
+[
+  {
+    "type": "function",
+    "name": "seo_diff",
+    "description": "Compare a baseline static build directory or live URL against a candidate build directory or URL and return technical SEO regressions.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "base_dir": {
+          "type": "string",
+          "description": "Path to baseline static build directory (use base_dir or base_url)."
+        },
+        "head_dir": {
+          "type": "string",
+          "description": "Path to candidate static build directory (use head_dir or head_url)."
+        },
+        "base_url": {
+          "type": "string",
+          "description": "Baseline live site URL (use base_url or base_dir)."
+        },
+        "head_url": {
+          "type": "string",
+          "description": "Candidate preview URL (use head_url or head_dir)."
+        },
+        "origin": {
+          "type": "string",
+          "description": "Expected production origin for directory builds."
+        },
+        "fail_on": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warn"
+          ],
+          "description": "Failure severity threshold (default error)."
+        },
+        "max_pages": {
+          "type": "integer",
+          "description": "Maximum pages to crawl per URL target (default 50)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "type": "function",
+    "name": "seo_check_url",
+    "description": "Inspect a live URL for robots.txt rules, XML sitemap entries, canonical tags, title, meta description, h1, and JSON-LD types.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Target HTTPS or HTTP URL to inspect."
+        },
+        "max_pages": {
+          "type": "integer",
+          "description": "Maximum pages to crawl from the target URL (default 10)."
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional list of explicit route paths to inspect."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

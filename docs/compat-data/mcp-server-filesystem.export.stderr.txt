@@ -1,0 +1,21 @@
+(node:50564) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Applied 18 fix(es):
+  [FIX] read_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] read_text_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] read_media_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] read_multiple_files (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] write_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] append_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] edit_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] create_directory (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] list_directory (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] list_directory_with_sizes (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] directory_tree (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] move_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] copy_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] delete_file (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] delete_directory (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] search_files (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get_file_info (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] list_allowed_directories (parameters.$schema): Removed root "$schema" keyword from exported parameters.

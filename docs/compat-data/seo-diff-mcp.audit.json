@@ -1,0 +1,149 @@
+{
+  "version": "0.4.0",
+  "timestamp": "2026-12-25T12:06:54.240Z",
+  "passed": true,
+  "failOn": "error",
+  "totalTokens": 486,
+  "totalTools": 2,
+  "contextWindow": 200000,
+  "percentOfContextWindow": 0.24,
+  "counts": {
+    "error": 0,
+    "warn": 0,
+    "info": 1
+  },
+  "servers": [
+    {
+      "serverName": "node <user-home>\\Documents\\oss-work\\seo-diff\\dist\\cli.js mcp",
+      "targetType": "stdio",
+      "serverInfo": {
+        "name": "seo-diff",
+        "version": "0.2.0",
+        "protocolVersion": "2025-11-25"
+      },
+      "protocolVersion": "2025-11-25",
+      "latencyMs": 1306,
+      "stdoutPollution": [],
+      "stderrLines": [],
+      "tools": [
+        {
+          "name": "seo_diff",
+          "description": "Compare a baseline static build directory or live URL against a candidate build directory or URL and return technical SEO regressions.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "base_dir": {
+                "type": "string",
+                "description": "Path to baseline static build directory (use base_dir or base_url)."
+              },
+              "head_dir": {
+                "type": "string",
+                "description": "Path to candidate static build directory (use head_dir or head_url)."
+              },
+              "base_url": {
+                "type": "string",
+                "description": "Baseline live site URL (use base_url or base_dir)."
+              },
+              "head_url": {
+                "type": "string",
+                "description": "Candidate preview URL (use head_url or head_dir)."
+              },
+              "origin": {
+                "type": "string",
+                "description": "Expected production origin for directory builds."
+              },
+              "fail_on": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "warn"
+                ],
+                "description": "Failure severity threshold (default error)."
+              },
+              "max_pages": {
+                "type": "integer",
+                "description": "Maximum pages to crawl per URL target (default 50)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false
+          }
+        },
+        {
+          "name": "seo_check_url",
+          "description": "Inspect a live URL for robots.txt rules, XML sitemap entries, canonical tags, title, meta description, h1, and JSON-LD types.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Target HTTPS or HTTP URL to inspect."
+              },
+              "max_pages": {
+                "type": "integer",
+                "description": "Maximum pages to crawl from the target URL (default 10)."
+              },
+              "routes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional list of explicit route paths to inspect."
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false
+          }
+        }
+      ],
+      "tokens": {
+        "totalTokens": 486,
+        "toolCount": 2,
+        "contextWindow": 200000,
+        "percentOfContextWindow": 0.24,
+        "tools": [
+          {
+            "name": "seo_diff",
+            "nameTokens": 2,
+            "descriptionTokens": 35,
+            "schemaTokens": 249,
+            "tokens": 304,
+            "percentOfTotal": 62.55
+          },
+          {
+            "name": "seo_check_url",
+            "nameTokens": 4,
+            "descriptionTokens": 38,
+            "schemaTokens": 122,
+            "tokens": 182,
+            "percentOfTotal": 37.45
+          }
+        ]
+      },
+      "diagnostics": [
+        {
+          "ruleId": "xai/stdio-not-remote",
+          "severity": "info",
+          "message": "Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.",
+          "server": "node <user-home>\\Documents\\oss-work\\seo-diff\\dist\\cli.js mcp"
+        }
+      ],
+      "smokeResults": [],
+      "passed": true,
+      "counts": {
+        "error": 0,
+        "warn": 0,
+        "info": 1
+      }
+    }
+  ]
+}

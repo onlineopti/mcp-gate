@@ -3,6 +3,7 @@ import { realpathSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildXaiAllowlist, formatAllowlistSummary } from './allowlist/xai.js';
 import { auditTargets, MCP_GATE_VERSION } from './audit.js';
 import { loadGateConfig, loadMcpConfig, loadSchemaFile } from './config/loader.js';
 import { exportToolsForXai, type XaiExportApi } from './export/xai.js';
@@ -56,6 +57,7 @@ Usage:
   mcp-gate --config <.mcp.json> [options]
   mcp-gate --gate <mcp-gate.json> [options]
   mcp-gate export [--provider xai] [--api responses|chat] [--fix] [--out <file>] <url | -- command...>
+  mcp-gate allowlist [--provider xai] [--include <p>] [--exclude <p>] [--max-tokens <n>] [--max-tools <n>] <url | -- command...>
 
 Targets:
   --stdio <cmd>             Command string to spawn a stdio MCP server
@@ -386,6 +388,258 @@ export function parseExportArgs(argv: readonly string[]): ParsedExportArgs {
   return parsed;
 }
 
+export const ALLOWLIST_HELP_TEXT = `mcp-gate allowlist v${MCP_GATE_VERSION}
+Select a budgeted Grok Remote MCP allowed_tools list ranked by token cost.
+
+Usage:
+  mcp-gate allowlist [--provider xai] [options] <url>
+  mcp-gate allowlist [--provider xai] --server-url <url> [options] -- <command...>
+  mcp-gate allowlist [--provider xai] --server-url <url> --schema <tools.json> [options]
+
+Options:
+  --provider <name>         Target provider format: xai (default)
+  --include <pattern>       Include only matching tool names (glob or substring, repeatable)
+  --exclude <pattern>       Exclude matching tool names (glob or substring, repeatable)
+  --max-tokens <n>          Maximum combined token budget for kept tools
+  --max-tools <n>           Maximum number of kept tools
+  --server-label <label>    Remote MCP server_label (defaults to URL hostname)
+  --server-url <url>        Remote MCP server_url (required for stdio and --schema targets)
+  --out <file>              Write JSON output to a file instead of stdout
+  --stdio <cmd>             Stdio MCP server command string
+  --http <url>              Streamable HTTP / SSE MCP endpoint URL
+  --schema <file.json>      Offline JSON tools file (array, {tools}, or RPC result)
+  --header <Key: Value>     Custom HTTP header (repeatable)
+  --timeout <ms>            Request/startup timeout in ms (default: 15000)
+  --help, -h                Show allowlist help
+`;
+
+interface SingleTargetInput {
+  stdioCmd?: string;
+  stdioCommandArgs?: string[];
+  httpUrl?: string;
+  schemaPath?: string;
+  headers: Record<string, string>;
+  timeoutMs?: number;
+}
+
+async function resolveSingleTargetTools(input: SingleTargetInput): Promise<McpTool[]> {
+  if (input.schemaPath) {
+    const schemaTarget = await loadSchemaFile(input.schemaPath);
+    return schemaTarget.tools;
+  }
+  if (input.httpUrl) {
+    const probe = await probeHttpServer({
+      type: 'http',
+      url: input.httpUrl,
+      ...(Object.keys(input.headers).length > 0 ? { headers: input.headers } : {}),
+      ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+      serverName: input.httpUrl,
+    });
+    const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
+    if (probeErr) {
+      throw new Error(`${probeErr.ruleId}: ${probeErr.message}`);
+    }
+    return probe.tools;
+  }
+  const cmdParts = input.stdioCommandArgs
+    ? {
+        command: input.stdioCommandArgs[0] ?? '',
+        args: input.stdioCommandArgs.slice(1),
+        name: input.stdioCommandArgs.join(' '),
+      }
+    : (() => {
+        const split = splitCommand(input.stdioCmd ?? '');
+        return { ...split, name: input.stdioCmd ?? '' };
+      })();
+  const probe = await probeStdioServer({
+    type: 'stdio',
+    command: cmdParts.command,
+    args: cmdParts.args,
+    ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+    serverName: cmdParts.name,
+  });
+  const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
+  if (probeErr) {
+    throw new Error(`${probeErr.ruleId}: ${probeErr.message}`);
+  }
+  return probe.tools;
+}
+
+interface ParsedAllowlistArgs extends SingleTargetInput {
+  provider: 'xai';
+  include: string[];
+  exclude: string[];
+  maxTokens?: number;
+  maxTools?: number;
+  serverLabel?: string;
+  serverUrl?: string;
+  outPath?: string;
+  showHelp: boolean;
+}
+
+export function parseAllowlistArgs(argv: readonly string[]): ParsedAllowlistArgs {
+  const parsed: ParsedAllowlistArgs = {
+    provider: 'xai',
+    include: [],
+    exclude: [],
+    headers: {},
+    showHelp: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === undefined) continue;
+
+    if (arg === '--') {
+      const rest = argv.slice(i + 1);
+      if (rest.length === 0) {
+        throw new Error('Missing command after "--".');
+      }
+      parsed.stdioCommandArgs = rest;
+      break;
+    }
+
+    if (arg === '--help' || arg === '-h') {
+      parsed.showHelp = true;
+      continue;
+    }
+
+    const eqIdx = arg.indexOf('=');
+    const flag = eqIdx > 0 && arg.startsWith('--') ? arg.slice(0, eqIdx) : arg;
+    const inlineVal = eqIdx > 0 && arg.startsWith('--') ? arg.slice(eqIdx + 1) : undefined;
+    const nextVal = (): string => {
+      if (inlineVal !== undefined) return inlineVal;
+      const val = argv[++i];
+      if (val === undefined) {
+        throw new Error(`Missing value for flag ${flag}.`);
+      }
+      return val;
+    };
+
+    switch (flag) {
+      case '--provider': {
+        const provider = nextVal();
+        if (provider !== 'xai') {
+          throw new Error(
+            `Unsupported allowlist --provider "${provider}". Only "xai" is supported.`,
+          );
+        }
+        parsed.provider = 'xai';
+        break;
+      }
+      case '--include':
+        parsed.include.push(nextVal());
+        break;
+      case '--exclude':
+        parsed.exclude.push(nextVal());
+        break;
+      case '--max-tokens':
+        parsed.maxTokens = parsePositiveInt('--max-tokens', nextVal());
+        break;
+      case '--max-tools':
+        parsed.maxTools = parsePositiveInt('--max-tools', nextVal());
+        break;
+      case '--server-label':
+        parsed.serverLabel = nextVal();
+        break;
+      case '--server-url':
+        parsed.serverUrl = nextVal();
+        break;
+      case '--out':
+      case '--output':
+        parsed.outPath = nextVal();
+        break;
+      case '--stdio':
+        parsed.stdioCmd = nextVal();
+        break;
+      case '--http':
+        parsed.httpUrl = nextVal();
+        break;
+      case '--schema':
+        parsed.schemaPath = nextVal();
+        break;
+      case '--header': {
+        const hdr = parseHeaderArg(nextVal());
+        parsed.headers[hdr.key] = hdr.value;
+        break;
+      }
+      case '--timeout':
+        parsed.timeoutMs = parsePositiveInt('--timeout', nextVal());
+        break;
+      default:
+        if (arg.startsWith('-')) {
+          throw new Error(`Unknown allowlist argument "${arg}". Run "mcp-gate allowlist --help".`);
+        }
+        if (/^https?:\/\//i.test(arg)) {
+          parsed.httpUrl = arg;
+        } else {
+          parsed.stdioCommandArgs = argv.slice(i);
+          i = argv.length;
+        }
+        break;
+    }
+  }
+
+  return parsed;
+}
+
+async function runAllowlistCli(argv: readonly string[], io: CliIo): Promise<number> {
+  let args: ParsedAllowlistArgs;
+  try {
+    args = parseAllowlistArgs(argv);
+  } catch (err) {
+    io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+
+  if (args.showHelp) {
+    io.stdout(ALLOWLIST_HELP_TEXT);
+    return 0;
+  }
+
+  const targetCount =
+    Number(Boolean(args.stdioCmd)) +
+    Number(Boolean(args.stdioCommandArgs)) +
+    Number(Boolean(args.httpUrl)) +
+    Number(Boolean(args.schemaPath));
+  if (targetCount !== 1) {
+    io.stderr(
+      'Error: Provide exactly one target (<url>, -- <command...>, --stdio, --http, or --schema).\n',
+    );
+    return 2;
+  }
+
+  const serverUrl = args.serverUrl ?? args.httpUrl;
+  if (!serverUrl) {
+    io.stderr('Error: --server-url is required for --schema and stdio targets.\n');
+    return 2;
+  }
+
+  try {
+    const tools = await resolveSingleTargetTools(args);
+    const result = buildXaiAllowlist(tools, {
+      serverUrl,
+      serverLabel: args.serverLabel,
+      include: args.include,
+      exclude: args.exclude,
+      maxTokens: args.maxTokens,
+      maxTools: args.maxTools,
+    });
+
+    io.stderr(formatAllowlistSummary(result));
+    const json = `${JSON.stringify(result.config, null, 2)}\n`;
+    if (args.outPath) {
+      await writeFile(path.resolve(args.outPath), json, 'utf8');
+    } else {
+      io.stdout(json);
+    }
+    return 0;
+  } catch (err) {
+    io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+}
+
 async function runExportCli(argv: readonly string[], io: CliIo): Promise<number> {
   let args: ParsedExportArgs;
   try {
@@ -413,49 +667,7 @@ async function runExportCli(argv: readonly string[], io: CliIo): Promise<number>
   }
 
   try {
-    let tools: McpTool[];
-    if (args.schemaPath) {
-      const schemaTarget = await loadSchemaFile(args.schemaPath);
-      tools = schemaTarget.tools;
-    } else if (args.httpUrl) {
-      const probe = await probeHttpServer({
-        type: 'http',
-        url: args.httpUrl,
-        ...(Object.keys(args.headers).length > 0 ? { headers: args.headers } : {}),
-        ...(args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {}),
-        serverName: args.httpUrl,
-      });
-      const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
-      if (probeErr) {
-        io.stderr(`Error: ${probeErr.ruleId}: ${probeErr.message}\n`);
-        return 2;
-      }
-      tools = probe.tools;
-    } else {
-      const cmdParts = args.stdioCommandArgs
-        ? {
-            command: args.stdioCommandArgs[0] ?? '',
-            args: args.stdioCommandArgs.slice(1),
-            name: args.stdioCommandArgs.join(' '),
-          }
-        : (() => {
-            const split = splitCommand(args.stdioCmd ?? '');
-            return { ...split, name: args.stdioCmd ?? '' };
-          })();
-      const probe = await probeStdioServer({
-        type: 'stdio',
-        command: cmdParts.command,
-        args: cmdParts.args,
-        ...(args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {}),
-        serverName: cmdParts.name,
-      });
-      const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
-      if (probeErr) {
-        io.stderr(`Error: ${probeErr.ruleId}: ${probeErr.message}\n`);
-        return 2;
-      }
-      tools = probe.tools;
-    }
+    const tools = await resolveSingleTargetTools(args);
 
     const result = exportToolsForXai(tools, { api: args.api, fix: args.fix });
 
@@ -504,6 +716,9 @@ export async function runCli(argv: readonly string[], customIo?: Partial<CliIo>)
 
   if (argv[0] === 'export') {
     return runExportCli(argv.slice(1), io);
+  }
+  if (argv[0] === 'allowlist') {
+    return runAllowlistCli(argv.slice(1), io);
   }
 
   let args: ParsedArgs;

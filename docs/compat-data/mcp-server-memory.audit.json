@@ -1,0 +1,925 @@
+{
+  "version": "0.4.0",
+  "timestamp": "2026-12-25T12:04:01.566Z",
+  "passed": true,
+  "failOn": "error",
+  "totalTokens": 4498,
+  "totalTools": 9,
+  "contextWindow": 200000,
+  "percentOfContextWindow": 2.25,
+  "counts": {
+    "error": 0,
+    "warn": 4,
+    "info": 1
+  },
+  "servers": [
+    {
+      "serverName": "npx --yes @modelcontextprotocol/server-memory",
+      "targetType": "stdio",
+      "serverInfo": {
+        "name": "memory-server",
+        "version": "2.2.4",
+        "protocolVersion": "2025-11-25"
+      },
+      "protocolVersion": "2025-11-25",
+      "latencyMs": 14159,
+      "stdoutPollution": [],
+      "stderrLines": [
+        "WARNING: the memory file <user-home>\\AppData\\Local\\npm-cache\\_npx\\15b07286cbcc3329\\node_modules\\@modelcontextprotocol\\server-memory\\dist\\memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, or clearing the npx cache, can delete it and the knowledge graph it holds. Set MEMORY_FILE_PATH to an absolute path outside node_modules, in a directory that exists (for example ~/memory.jsonl), and move this file there to keep the graph.",
+        "Knowledge Graph MCP Server running on stdio"
+      ],
+      "tools": [
+        {
+          "name": "create_entities",
+          "title": "Create Entities",
+          "description": "Create multiple new entities in the knowledge graph. An entity whose name already exists, or repeats an earlier entity in the same call, is skipped and its observations are not added; the result lists the skipped names in `skipped`. Use add_observations to add observations to an existing entity.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ]
+                },
+                "description": "The entities to create, each with a name unique in the graph"
+              }
+            },
+            "required": [
+              "entities"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "skipped": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "entities"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "create_relations",
+          "title": "Create Relations",
+          "description": "Create multiple new relations between entities in the knowledge graph. Relations should be in active voice. A relation already in the graph, or that repeats an earlier relation in the same call, is skipped; the result lists the skipped relations in `skipped`.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ]
+                },
+                "description": "The relations to create. Both ends must name existing entities; a relation already in the graph is not added again"
+              }
+            },
+            "required": [
+              "relations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "skipped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "add_observations",
+          "title": "Add Observations",
+          "description": "Add new observations to existing entities in the knowledge graph. If any entity named in the call does not exist, the whole call fails and nothing in it is saved, not even the observations for entities that do exist.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string",
+                      "description": "The name of the entity to add the observations to"
+                    },
+                    "contents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents to add"
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "contents"
+                  ]
+                },
+                "description": "The observations to add, grouped by entity. Each entity must already exist; an observation it already has is not added again"
+              }
+            },
+            "required": [
+              "observations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string"
+                    },
+                    "addedObservations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "addedObservations"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "results"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete_entities",
+          "title": "Delete Entities",
+          "description": "Delete whole entities from the knowledge graph, together with every relation that points to or from them and all their observations. Use it only to remove an entity entirely; to remove a link between two entities and keep both, use delete_relations, and to remove facts from an entity, use delete_observations. Cannot be undone.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "entityNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "An array of entity names to delete"
+              }
+            },
+            "required": [
+              "entityNames"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete_observations",
+          "title": "Delete Observations",
+          "description": "Delete specific observations from entities in the knowledge graph",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "deletions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string",
+                      "description": "The name of the entity containing the observations"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observations to delete"
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "observations"
+                  ]
+                },
+                "description": "The observations to delete, grouped by entity, each matched by its exact text"
+              }
+            },
+            "required": [
+              "deletions"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete_relations",
+          "title": "Delete Relations",
+          "description": "Delete specific relations (from, to, relationType) from the knowledge graph and keep the entities they connect. Each relation must match an existing one exactly on all three fields; if unsure, call open_nodes (or search_nodes) first to read the stored relationType. Use it to remove a link between two entities; to remove an entity itself, use delete_entities. Cannot be undone.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ]
+                },
+                "description": "An array of relations to delete"
+              }
+            },
+            "required": [
+              "relations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "read_graph",
+          "title": "Read Graph",
+          "description": "Read the knowledge graph. Without options it returns every entity, observation and relation, so the result grows with the graph. Pass entityTypes to filter by type, or observationLimit: 0 for a cheap overview (counts instead of observations) to follow with open_nodes. Prefer search_nodes to find entities by keyword and open_nodes to read entities whose names you know.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "entityTypes": {
+                "description": "Return only entities whose entityType is one of these (exact match), and only the relations that touch one of them. Omit to return every entity.",
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "observationLimit": {
+                "description": "Return at most this many observations per entity (the first ones, in the order they were added) and add each entity's total as observationCount. Use 0 for names, types and counts only: a cheap overview of a large graph, after which open_nodes reads the entities you need in full. Omit to return every observation.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    },
+                    "observationCount": {
+                      "description": "How many observations the entity holds in total; present only when observationLimit was given",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "search_nodes",
+          "title": "Search Nodes",
+          "description": "Search the knowledge graph for entities whose name, type or observations contain the query (case-insensitive). Use this when you have a keyword, a topic or part of a name but not the exact entity names. Prefer open_nodes when you already know the exact names, and use read_graph only when you need the whole graph. Returns the matching entities and every relation that touches one of them.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "query": {
+                "type": "string",
+                "maxLength": 2048,
+                "description": "The search query to match against entity names, types, and observation content"
+              },
+              "limit": {
+                "description": "Return at most this many matching entities (the first matches, in stored order), with the relations that touch them. Omit to return every match.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "observationLimit": {
+                "description": "Return at most this many observations per entity (the first ones, in the order they were added) and add each entity's total as observationCount. Use 0 for names, types and counts only: a cheap overview of a large graph, after which open_nodes reads the entities you need in full. Omit to return every observation.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "query"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    },
+                    "observationCount": {
+                      "description": "How many observations the entity holds in total; present only when observationLimit was given",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "open_nodes",
+          "title": "Open Nodes",
+          "description": "Retrieve specific entities by their exact names, with every relation that touches one of them. Use this when you already know the names (from the conversation, or from an earlier search_nodes or read_graph result); it is the cheapest way to read entities you can name. Prefer search_nodes when you only have a keyword or part of a name. Names that do not exist are skipped.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "An array of entity names to retrieve"
+              },
+              "observationLimit": {
+                "description": "Return at most this many observations per entity (the first ones, in the order they were added) and add each entity's total as observationCount. Use 0 for names, types and counts only: a cheap overview of a large graph, after which open_nodes reads the entities you need in full. Omit to return every observation.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "names"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    },
+                    "observationCount": {
+                      "description": "How many observations the entity holds in total; present only when observationLimit was given",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "tokens": {
+        "totalTokens": 4498,
+        "toolCount": 9,
+        "contextWindow": 200000,
+        "percentOfContextWindow": 2.25,
+        "tools": [
+          {
+            "name": "search_nodes",
+            "nameTokens": 2,
+            "descriptionTokens": 93,
+            "schemaTokens": 633,
+            "tokens": 746,
+            "percentOfTotal": 16.59
+          },
+          {
+            "name": "read_graph",
+            "nameTokens": 2,
+            "descriptionTokens": 89,
+            "schemaTokens": 584,
+            "tokens": 693,
+            "percentOfTotal": 15.41
+          },
+          {
+            "name": "open_nodes",
+            "nameTokens": 2,
+            "descriptionTokens": 89,
+            "schemaTokens": 560,
+            "tokens": 669,
+            "percentOfTotal": 14.87
+          },
+          {
+            "name": "create_relations",
+            "nameTokens": 4,
+            "descriptionTokens": 68,
+            "schemaTokens": 504,
+            "tokens": 594,
+            "percentOfTotal": 13.21
+          },
+          {
+            "name": "create_entities",
+            "nameTokens": 3,
+            "descriptionTokens": 73,
+            "schemaTokens": 397,
+            "tokens": 491,
+            "percentOfTotal": 10.92
+          },
+          {
+            "name": "add_observations",
+            "nameTokens": 4,
+            "descriptionTokens": 53,
+            "schemaTokens": 319,
+            "tokens": 394,
+            "percentOfTotal": 8.76
+          },
+          {
+            "name": "delete_relations",
+            "nameTokens": 4,
+            "descriptionTokens": 93,
+            "schemaTokens": 255,
+            "tokens": 370,
+            "percentOfTotal": 8.23
+          },
+          {
+            "name": "delete_observations",
+            "nameTokens": 4,
+            "descriptionTokens": 15,
+            "schemaTokens": 252,
+            "tokens": 289,
+            "percentOfTotal": 6.43
+          },
+          {
+            "name": "delete_entities",
+            "nameTokens": 3,
+            "descriptionTokens": 77,
+            "schemaTokens": 154,
+            "tokens": 252,
+            "percentOfTotal": 5.6
+          }
+        ]
+      },
+      "diagnostics": [
+        {
+          "ruleId": "xai/stdio-not-remote",
+          "severity": "info",
+          "message": "Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.",
+          "server": "npx --yes @modelcontextprotocol/server-memory"
+        },
+        {
+          "ruleId": "budget/tool-tokens-exceeded",
+          "severity": "warn",
+          "message": "Tool \"search_nodes\" costs ~746 tokens (limit: 500).",
+          "server": "npx --yes @modelcontextprotocol/server-memory",
+          "tool": "search_nodes",
+          "path": "inputSchema"
+        },
+        {
+          "ruleId": "budget/tool-tokens-exceeded",
+          "severity": "warn",
+          "message": "Tool \"read_graph\" costs ~693 tokens (limit: 500).",
+          "server": "npx --yes @modelcontextprotocol/server-memory",
+          "tool": "read_graph",
+          "path": "inputSchema"
+        },
+        {
+          "ruleId": "budget/tool-tokens-exceeded",
+          "severity": "warn",
+          "message": "Tool \"open_nodes\" costs ~669 tokens (limit: 500).",
+          "server": "npx --yes @modelcontextprotocol/server-memory",
+          "tool": "open_nodes",
+          "path": "inputSchema"
+        },
+        {
+          "ruleId": "budget/tool-tokens-exceeded",
+          "severity": "warn",
+          "message": "Tool \"create_relations\" costs ~594 tokens (limit: 500).",
+          "server": "npx --yes @modelcontextprotocol/server-memory",
+          "tool": "create_relations",
+          "path": "inputSchema"
+        }
+      ],
+      "smokeResults": [],
+      "passed": true,
+      "counts": {
+        "error": 0,
+        "warn": 4,
+        "info": 1
+      }
+    }
+  ]
+}

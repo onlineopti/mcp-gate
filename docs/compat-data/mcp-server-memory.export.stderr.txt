@@ -1,0 +1,12 @@
+(node:24364) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Applied 9 fix(es):
+  [FIX] create_entities (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] create_relations (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] add_observations (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] delete_entities (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] delete_observations (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] delete_relations (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] read_graph (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] search_nodes (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] open_nodes (parameters.$schema): Removed root "$schema" keyword from exported parameters.

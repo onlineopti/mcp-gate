@@ -1,0 +1,53 @@
+{
+  "version": "0.4.0",
+  "timestamp": "2026-12-25T12:14:21.581Z",
+  "passed": false,
+  "failOn": "error",
+  "totalTokens": 0,
+  "totalTools": 0,
+  "contextWindow": 200000,
+  "percentOfContextWindow": 0,
+  "counts": {
+    "error": 1,
+    "warn": 0,
+    "info": 1
+  },
+  "servers": [
+    {
+      "serverName": "npx --yes mcp-mermaid",
+      "targetType": "stdio",
+      "latencyMs": 60323,
+      "stdoutPollution": [],
+      "stderrLines": [],
+      "tools": [],
+      "tokens": {
+        "totalTokens": 0,
+        "toolCount": 0,
+        "contextWindow": 200000,
+        "percentOfContextWindow": 0,
+        "tools": []
+      },
+      "diagnostics": [
+        {
+          "ruleId": "stdio/startup-timeout",
+          "severity": "error",
+          "message": "Timed out waiting for \"initialize\" response after 60000ms.",
+          "server": "npx --yes mcp-mermaid"
+        },
+        {
+          "ruleId": "xai/stdio-not-remote",
+          "severity": "info",
+          "message": "Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.",
+          "server": "npx --yes mcp-mermaid"
+        }
+      ],
+      "smokeResults": [],
+      "passed": false,
+      "counts": {
+        "error": 1,
+        "warn": 0,
+        "info": 1
+      }
+    }
+  ]
+}

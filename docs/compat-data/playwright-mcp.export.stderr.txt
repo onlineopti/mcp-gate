@@ -1,0 +1,28 @@
+(node:19488) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Applied 25 fix(es):
+  [FIX] browser_close (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_resize (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_console_messages (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_handle_dialog (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_emulate_media (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_evaluate (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_file_upload (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_drop (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_find (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_fill_form (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_press_key (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_type (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_navigate (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_navigate_back (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_network_requests (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_network_request (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_run_code_unsafe (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_take_screenshot (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_snapshot (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_click (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_drag (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_hover (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_select_option (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_tabs (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] browser_wait_for (parameters.$schema): Removed root "$schema" keyword from exported parameters.

@@ -122,3 +122,28 @@ response = client.responses.create(
 ```
 
 > Note: We have not executed this snippet against the live xAI API; the exported JSON format follows xAI's published Function Calling and Structured Outputs documentation linked above. Supply your own `XAI_API_KEY`.
+
+## Build a token-budgeted `allowed_tools` list for Grok Remote MCP
+
+Use `mcp-gate allowlist` to rank exposed tools by token cost and emit a ready-to-paste Remote MCP tool config (`type: "mcp"`, `server_url`, `server_label`, `allowed_tools`):
+
+```bash
+# HTTP Remote MCP endpoint capped to 1,500 tokens, excluding destructive tools
+npx @onlineopti/mcp-gate allowlist --provider xai --max-tokens 1500 --exclude delete_ https://your-server.example/mcp
+
+# Local stdio server (requires --server-url for the deployed HTTPS URL)
+npx @onlineopti/mcp-gate allowlist --provider xai --server-url https://your-server.example/mcp --max-tools 10 -- node ./dist/server.js
+
+# Offline tools/list JSON snapshot
+npx @onlineopti/mcp-gate allowlist --provider xai --server-url https://your-server.example/mcp --schema ./tools.json --out grok-allowlist.json
+```
+
+Notes:
+- The JSON config is written to `stdout` (or `--out`); a per-tool token rank and skip-reason summary table is printed to `stderr`.
+- The native xAI Python SDK uses `allowed_tool_names` and `extra_headers` instead of `allowed_tools` and `headers`.
+- Tools are kept greedily in their original server order after applying `--include` / `--exclude` patterns until `--max-tools` or `--max-tokens` is reached.
+
+## Compatibility Report & Examples
+
+- Public compatibility report across real npm MCP servers: [`docs/grok-compat-report.md`](./grok-compat-report.md)
+- BYO-key Python and Node examples: [`examples/grok/`](../examples/grok/)

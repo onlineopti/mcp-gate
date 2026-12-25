@@ -1,0 +1,4 @@
+(node:26772) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Applied 1 fix(es):
+  [FIX] generate_mermaid_diagram (parameters.$schema): Removed root "$schema" keyword from exported parameters.

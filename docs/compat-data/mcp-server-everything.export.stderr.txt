@@ -1,0 +1,19 @@
+(node:27212) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Applied 16 fix(es):
+  [FIX] echo (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-annotated-message (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-env (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-header-params (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-resource-links (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-resource-reference (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-structured-content (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-sum (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] get-tiny-image (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] gzip-file-as-resource (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] trigger-list-changed (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] trigger-log-messages (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] trigger-long-running-operation (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] trigger-resource-update (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] toggle-simulated-logging (parameters.$schema): Removed root "$schema" keyword from exported parameters.
+  [FIX] toggle-subscriber-updates (parameters.$schema): Removed root "$schema" keyword from exported parameters.

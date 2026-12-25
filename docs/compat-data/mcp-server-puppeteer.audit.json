@@ -1,0 +1,55 @@
+{
+  "version": "0.4.0",
+  "timestamp": "2026-12-25T12:11:13.784Z",
+  "passed": false,
+  "failOn": "error",
+  "totalTokens": 0,
+  "totalTools": 0,
+  "contextWindow": 200000,
+  "percentOfContextWindow": 0,
+  "counts": {
+    "error": 1,
+    "warn": 0,
+    "info": 1
+  },
+  "servers": [
+    {
+      "serverName": "npx --yes @modelcontextprotocol/server-puppeteer",
+      "targetType": "stdio",
+      "latencyMs": 60543,
+      "stdoutPollution": [],
+      "stderrLines": [
+        "npm warn deprecated @modelcontextprotocol/server-puppeteer@2025.5.12: Archived and unmaintained; no security guarantees. See https://github.com/modelcontextprotocol/servers-archived"
+      ],
+      "tools": [],
+      "tokens": {
+        "totalTokens": 0,
+        "toolCount": 0,
+        "contextWindow": 200000,
+        "percentOfContextWindow": 0,
+        "tools": []
+      },
+      "diagnostics": [
+        {
+          "ruleId": "stdio/startup-timeout",
+          "severity": "error",
+          "message": "Timed out waiting for \"initialize\" response after 60000ms. Stderr: npm warn deprecated @modelcontextprotocol/server-puppeteer@2025.5.12: Archived and unmaintained; no security guarantees. See https://github.com/modelcontextprotocol/servers-archived",
+          "server": "npx --yes @modelcontextprotocol/server-puppeteer"
+        },
+        {
+          "ruleId": "xai/stdio-not-remote",
+          "severity": "info",
+          "message": "Grok Remote MCP supports only Streamable HTTP and SSE; expose this server over HTTP or use a bridge.",
+          "server": "npx --yes @modelcontextprotocol/server-puppeteer"
+        }
+      ],
+      "smokeResults": [],
+      "passed": false,
+      "counts": {
+        "error": 1,
+        "warn": 0,
+        "info": 1
+      }
+    }
+  ]
+}

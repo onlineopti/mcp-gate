@@ -96,12 +96,22 @@ npx @onlineopti/mcp-gate --http https://your-server.example/mcp --provider xai -
 GitHub Action:
 
 ```yaml
-- uses: onlineopti/mcp-gate@v0.4.0
+- uses: onlineopti/mcp-gate@v0.5.0
   with:
     http: "https://your-server.example/mcp"
     provider: "xai"
     max-tools: "40"
 ```
+
+### Generate a Grok Remote MCP `allowed_tools` list
+
+Rank exposed tools by token cost and output a ready-to-paste Remote MCP config (`type: "mcp"`, `server_url`, `server_label`, `allowed_tools`):
+
+```bash
+npx @onlineopti/mcp-gate allowlist --provider xai --max-tokens 1500 --exclude delete_ https://your-server.example/mcp
+```
+
+See [`docs/grok.md`](./docs/grok.md), the [`docs/grok-compat-report.md`](./docs/grok-compat-report.md) audit across popular npm MCP servers, and [`examples/grok/`](./examples/grok/) (BYO `XAI_API_KEY`).
 
 ### Export MCP tools as Grok function-calling definitions
 
@@ -157,7 +167,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
 
-      - uses: onlineopti/mcp-gate@v0.4.0
+      - uses: onlineopti/mcp-gate@v0.5.0
         with:
           stdio: "node dist/server.js"
           max-tokens: "4000"

@@ -1,3 +1,13 @@
+export {
+  type AllowlistEntry,
+  type AllowlistOptions,
+  type AllowlistResult,
+  type AllowlistSkippedEntry,
+  buildXaiAllowlist,
+  deriveServerLabel,
+  formatAllowlistSummary,
+  type XaiRemoteMcpConfig,
+} from './allowlist/xai.js';
 export { auditSchema, auditServer, auditTargets, MCP_GATE_VERSION } from './audit.js';
 export {
   analyzeTokenBudget,
