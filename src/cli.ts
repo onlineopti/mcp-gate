@@ -5,13 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditTargets, MCP_GATE_VERSION } from './audit.js';
 import { loadGateConfig, loadMcpConfig, loadSchemaFile } from './config/loader.js';
+import { exportToolsForXai, type XaiExportApi } from './export/xai.js';
 import { formatJsonReport } from './reporters/json.js';
 import { formatMarkdownReport } from './reporters/markdown.js';
 import { formatPrettyReport } from './reporters/pretty.js';
 import { formatSarifReport } from './reporters/sarif.js';
 import { RULE_CATALOG } from './rules/index.js';
 import { splitCommand } from './transport/command.js';
-import type { GateOptions, NamedTarget, Provider, RuleSetting } from './types.js';
+import { probeHttpServer } from './transport/http.js';
+import { probeStdioServer } from './transport/stdio.js';
+import type { GateOptions, McpTool, NamedTarget, Provider, RuleSetting } from './types.js';
 
 export type OutputFormat = 'pretty' | 'json' | 'markdown' | 'sarif';
 
@@ -52,6 +55,7 @@ Usage:
   mcp-gate --schema <tools.json> [options]
   mcp-gate --config <.mcp.json> [options]
   mcp-gate --gate <mcp-gate.json> [options]
+  mcp-gate export [--provider xai] [--api responses|chat] [--fix] [--out <file>] <url | -- command...>
 
 Targets:
   --stdio <cmd>             Command string to spawn a stdio MCP server
@@ -249,11 +253,258 @@ function formatRuleCatalog(format: OutputFormat): string {
   return `${lines.join('\n')}\n`;
 }
 
+export const EXPORT_HELP_TEXT = `mcp-gate export v${MCP_GATE_VERSION}
+Export MCP tool definitions as Grok/xAI function-calling JSON.
+
+Usage:
+  mcp-gate export [--provider xai] [--api responses|chat] [--fix] [--out <file>] <url>
+  mcp-gate export [--provider xai] [--api responses|chat] [--fix] [--out <file>] -- <command...>
+  mcp-gate export --schema <tools.json> [options]
+
+Options:
+  --provider <name>         Target provider format: xai (default)
+  --api <shape>             xAI tool shape: responses (default) or chat
+  --fix                     Apply safe, meaning-preserving schema fixes
+  --out <file>              Write JSON output to a file instead of stdout
+  --stdio <cmd>             Stdio MCP server command string
+  --http <url>              Streamable HTTP / SSE MCP endpoint URL
+  --schema <file.json>      Offline JSON tools file (array, {tools}, or RPC result)
+  --header <Key: Value>     Custom HTTP header (repeatable)
+  --timeout <ms>            Request/startup timeout in ms (default: 15000)
+  --help, -h                Show export help
+`;
+
+interface ParsedExportArgs {
+  provider: 'xai';
+  api: XaiExportApi;
+  fix: boolean;
+  outPath?: string;
+  stdioCmd?: string;
+  stdioCommandArgs?: string[];
+  httpUrl?: string;
+  schemaPath?: string;
+  headers: Record<string, string>;
+  timeoutMs?: number;
+  showHelp: boolean;
+}
+
+export function parseExportArgs(argv: readonly string[]): ParsedExportArgs {
+  const parsed: ParsedExportArgs = {
+    provider: 'xai',
+    api: 'responses',
+    fix: false,
+    headers: {},
+    showHelp: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === undefined) continue;
+
+    if (arg === '--') {
+      const rest = argv.slice(i + 1);
+      if (rest.length === 0) {
+        throw new Error('Missing command after "--".');
+      }
+      parsed.stdioCommandArgs = rest;
+      break;
+    }
+
+    if (arg === '--help' || arg === '-h') {
+      parsed.showHelp = true;
+      continue;
+    }
+    if (arg === '--fix') {
+      parsed.fix = true;
+      continue;
+    }
+
+    const eqIdx = arg.indexOf('=');
+    const flag = eqIdx > 0 && arg.startsWith('--') ? arg.slice(0, eqIdx) : arg;
+    const inlineVal = eqIdx > 0 && arg.startsWith('--') ? arg.slice(eqIdx + 1) : undefined;
+    const nextVal = (): string => {
+      if (inlineVal !== undefined) return inlineVal;
+      const val = argv[++i];
+      if (val === undefined) {
+        throw new Error(`Missing value for flag ${flag}.`);
+      }
+      return val;
+    };
+
+    switch (flag) {
+      case '--provider': {
+        const provider = nextVal();
+        if (provider !== 'xai') {
+          throw new Error(`Unsupported export --provider "${provider}". Only "xai" is supported.`);
+        }
+        parsed.provider = 'xai';
+        break;
+      }
+      case '--api': {
+        const api = nextVal();
+        if (api !== 'responses' && api !== 'chat') {
+          throw new Error(`Unsupported --api "${api}". Choose responses or chat.`);
+        }
+        parsed.api = api;
+        break;
+      }
+      case '--out':
+      case '--output':
+        parsed.outPath = nextVal();
+        break;
+      case '--stdio':
+        parsed.stdioCmd = nextVal();
+        break;
+      case '--http':
+        parsed.httpUrl = nextVal();
+        break;
+      case '--schema':
+        parsed.schemaPath = nextVal();
+        break;
+      case '--header': {
+        const hdr = parseHeaderArg(nextVal());
+        parsed.headers[hdr.key] = hdr.value;
+        break;
+      }
+      case '--timeout':
+        parsed.timeoutMs = parsePositiveInt('--timeout', nextVal());
+        break;
+      default:
+        if (arg.startsWith('-')) {
+          throw new Error(`Unknown export argument "${arg}". Run "mcp-gate export --help".`);
+        }
+        if (/^https?:\/\//i.test(arg)) {
+          parsed.httpUrl = arg;
+        } else {
+          parsed.stdioCommandArgs = argv.slice(i);
+          i = argv.length;
+        }
+        break;
+    }
+  }
+
+  return parsed;
+}
+
+async function runExportCli(argv: readonly string[], io: CliIo): Promise<number> {
+  let args: ParsedExportArgs;
+  try {
+    args = parseExportArgs(argv);
+  } catch (err) {
+    io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+
+  if (args.showHelp) {
+    io.stdout(EXPORT_HELP_TEXT);
+    return 0;
+  }
+
+  const targetCount =
+    Number(Boolean(args.stdioCmd)) +
+    Number(Boolean(args.stdioCommandArgs)) +
+    Number(Boolean(args.httpUrl)) +
+    Number(Boolean(args.schemaPath));
+  if (targetCount !== 1) {
+    io.stderr(
+      'Error: Provide exactly one target (<url>, -- <command...>, --stdio, --http, or --schema).\n',
+    );
+    return 2;
+  }
+
+  try {
+    let tools: McpTool[];
+    if (args.schemaPath) {
+      const schemaTarget = await loadSchemaFile(args.schemaPath);
+      tools = schemaTarget.tools;
+    } else if (args.httpUrl) {
+      const probe = await probeHttpServer({
+        type: 'http',
+        url: args.httpUrl,
+        ...(Object.keys(args.headers).length > 0 ? { headers: args.headers } : {}),
+        ...(args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {}),
+        serverName: args.httpUrl,
+      });
+      const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
+      if (probeErr) {
+        io.stderr(`Error: ${probeErr.ruleId}: ${probeErr.message}\n`);
+        return 2;
+      }
+      tools = probe.tools;
+    } else {
+      const cmdParts = args.stdioCommandArgs
+        ? {
+            command: args.stdioCommandArgs[0] ?? '',
+            args: args.stdioCommandArgs.slice(1),
+            name: args.stdioCommandArgs.join(' '),
+          }
+        : (() => {
+            const split = splitCommand(args.stdioCmd ?? '');
+            return { ...split, name: args.stdioCmd ?? '' };
+          })();
+      const probe = await probeStdioServer({
+        type: 'stdio',
+        command: cmdParts.command,
+        args: cmdParts.args,
+        ...(args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {}),
+        serverName: cmdParts.name,
+      });
+      const probeErr = probe.diagnostics.find((d) => d.severity === 'error');
+      if (probeErr) {
+        io.stderr(`Error: ${probeErr.ruleId}: ${probeErr.message}\n`);
+        return 2;
+      }
+      tools = probe.tools;
+    }
+
+    const result = exportToolsForXai(tools, { api: args.api, fix: args.fix });
+
+    if (result.fixes.length > 0) {
+      io.stderr(`Applied ${result.fixes.length} fix(es):\n`);
+      for (const fix of result.fixes) {
+        io.stderr(`  [FIX] ${fix.tool} (${fix.path}): ${fix.message}\n`);
+      }
+    }
+
+    if (result.warnings.length > 0) {
+      io.stderr(`Warnings (${result.warnings.length}):\n`);
+      for (const warn of result.warnings) {
+        const loc = warn.tool ? ` (${warn.tool}${warn.path ? ` -> ${warn.path}` : ''})` : '';
+        io.stderr(`  [WARN] ${warn.ruleId}${loc}: ${warn.message}\n`);
+      }
+    }
+
+    if (!result.passed) {
+      io.stderr(`Errors (${result.errors.length}) — export blocked:\n`);
+      for (const err of result.errors) {
+        const loc = err.tool ? ` (${err.tool}${err.path ? ` -> ${err.path}` : ''})` : '';
+        io.stderr(`  [ERROR] ${err.ruleId}${loc}: ${err.message}\n`);
+      }
+      return 1;
+    }
+
+    const json = `${JSON.stringify(result.tools, null, 2)}\n`;
+    if (args.outPath) {
+      await writeFile(path.resolve(args.outPath), json, 'utf8');
+    } else {
+      io.stdout(json);
+    }
+    return 0;
+  } catch (err) {
+    io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+}
+
 export async function runCli(argv: readonly string[], customIo?: Partial<CliIo>): Promise<number> {
   const io: CliIo = {
     stdout: customIo?.stdout ?? ((s) => process.stdout.write(s)),
     stderr: customIo?.stderr ?? ((s) => process.stderr.write(s)),
   };
+
+  if (argv[0] === 'export') {
+    return runExportCli(argv.slice(1), io);
+  }
 
   let args: ParsedArgs;
   try {

@@ -75,3 +75,50 @@ response = client.responses.create(
 ```
 
 Run `mcp-gate --http https://your-server.example/mcp --provider xai --format markdown` first to inspect per-tool token costs and choose a tight `allowed_tools` allowlist.
+
+## Export your MCP tools to Grok function calling
+
+Use `mcp-gate export` to pull tools from any `stdio`, Streamable HTTP/SSE, or offline `--schema` target and emit xAI function-tool JSON directly:
+
+```bash
+# Responses API shape (default: { type: "function", name, description, parameters })
+npx @onlineopti/mcp-gate export --provider xai -- node ./dist/server.js > grok-tools.json
+
+# Legacy Chat Completions shape ({ type: "function", function: { ... } })
+npx @onlineopti/mcp-gate export --provider xai --api chat --fix --out grok-tools.json https://your-server.example/mcp
+
+# Offline JSON snapshot
+npx @onlineopti/mcp-gate export --provider xai --fix --schema ./tools.json --out grok-tools.json
+```
+
+Passing `--fix` applies only safe, meaning-preserving transforms:
+- Converts array-valued `items` tuples to `prefixItems`
+- Drops properties with boolean schema `false` and removes them from `required`
+- Drops empty `anyOf` / `oneOf` / `allOf` combinators
+- Strips top-level `$schema`
+
+It intentionally refuses to auto-fix non-object or nullable roots, root unions with non-object branches, empty `enum`, unsupported/invalid regex `pattern`, or servers with more than 1,000 tools — printing the matching `xai/*` findings on `stderr` and exiting `1`. Unenforced keywords are kept in the exported JSON and listed under `Warnings` on `stderr`.
+
+### Load the exported file with the OpenAI-compatible client
+
+```python
+import json
+import os
+from pathlib import Path
+from openai import OpenAI
+
+tools = json.loads(Path("grok-tools.json").read_text(encoding="utf-8"))
+
+client = OpenAI(
+    api_key=os.getenv("XAI_API_KEY"),
+    base_url="https://api.grok.com/v1",
+)
+
+response = client.responses.create(
+    model="grok-4.7",
+    input=[{"role": "user", "content": "Check service health."}],
+    tools=tools,
+)
+```
+
+> Note: We have not executed this snippet against the live xAI API; the exported JSON format follows xAI's published Function Calling and Structured Outputs documentation linked above. Supply your own `XAI_API_KEY`.

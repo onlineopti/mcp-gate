@@ -2,6 +2,13 @@
 
 All notable changes to `mcp-gate` will be documented in this file.
 
+## [0.4.0] - 2026-12-25
+
+### Added
+- **Grok/xAI Function-Tool Export (`mcp-gate export`):** Added `exportToolsForXai()` in `src/export/xai.ts` (exported from `src/index.ts`) and CLI subcommand `mcp-gate export [--provider xai] [--api responses|chat] [--fix] [--out <file>] <url | -- command...>`.
+- **Safe `--fix` Transforms:** Converts array-valued `items` tuples to `prefixItems`, drops boolean `false` property schemas (and removes them from `required`), drops empty `anyOf`/`oneOf`/`allOf` combinators, and strips root `$schema`. Non-fixable 400-class issues (non-object/nullable roots, non-object root union branches, empty `enum`, unsupported regex patterns, >1,000 tools) fail with exit `1`.
+- **Export Documentation:** Added copy-paste export instructions and OpenAI-compatible Python usage in `docs/grok.md` and `README.md`, and bumped Action examples to `onlineopti/mcp-gate@v0.4.0`.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

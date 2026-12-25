@@ -17,6 +17,16 @@ export {
   loadMcpConfig,
   loadSchemaFile,
 } from './config/loader.js';
+export {
+  exportToolsForXai,
+  type XaiChatFunctionTool,
+  type XaiExportApi,
+  type XaiExportOptions,
+  type XaiExportResult,
+  type XaiFixNote,
+  type XaiFunctionTool,
+  type XaiResponsesFunctionTool,
+} from './export/xai.js';
 export { formatJsonReport } from './reporters/json.js';
 export { formatMarkdownReport } from './reporters/markdown.js';
 export { formatPrettyReport } from './reporters/pretty.js';

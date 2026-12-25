@@ -96,12 +96,22 @@ npx @onlineopti/mcp-gate --http https://your-server.example/mcp --provider xai -
 GitHub Action:
 
 ```yaml
-- uses: onlineopti/mcp-gate@v0.3.0
+- uses: onlineopti/mcp-gate@v0.4.0
   with:
     http: "https://your-server.example/mcp"
     provider: "xai"
     max-tools: "40"
 ```
+
+### Export MCP tools as Grok function-calling definitions
+
+Convert any MCP server's `tools/list` output into xAI Responses API (default) or legacy Chat Completions (`--api chat`) function-tool JSON, with optional safe `--fix` transforms (tuple `items` → `prefixItems`, removing `false` properties, dropping empty combinators, stripping root `$schema`):
+
+```bash
+npx @onlineopti/mcp-gate export --provider xai --fix --out grok-tools.json -- node ./dist/server.js
+```
+
+Unfixable 400-class schemas exit `1` with diagnostics on `stderr`. See [`docs/grok.md`](./docs/grok.md) for the full export and Python client example.
 
 Pair the token budget report with `allowed_tools` in the Responses API (`https://api.grok.com/v1`):
 
@@ -147,7 +157,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
 
-      - uses: onlineopti/mcp-gate@v0.3.0
+      - uses: onlineopti/mcp-gate@v0.4.0
         with:
           stdio: "node dist/server.js"
           max-tokens: "4000"
